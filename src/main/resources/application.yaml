@@ -1,18 +1,36 @@
 spring:
   application:
-    name: VILLO
+    name: villo
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:villodb}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USER:root}
+    password: ${DB_PASS:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update        # dev only — use validate + Flyway for prod
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
 
 server:
-  port: 8080
+  port: ${APP_PORT:${SERVER_PORT:8080}}
 
 logging:
   level:
-    net:
-      connect:
-        Connect: DEBUG
+    com.connect.villo: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
 
-# 1. ERROR
-# 2. WARN
-# 3. INFO
-# 4. DEBUG
-# 5. TRACE
+# Log levels (high -> low):
+# ERROR > WARN > INFO > DEBUG > TRACE

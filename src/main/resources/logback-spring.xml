@@ -18,9 +18,10 @@
         <encoder><pattern>${LOG_PATTERN}</pattern></encoder>
     </appender>
 
-    <!-- your app logs at INFO, frameworks at WARN -->
-    <logger name="com.villo" level="INFO"/>
-    <logger name="org.hibernate.SQL" level="DEBUG"/>   <!-- optional, remove in prod -->
+    <!-- application logs at INFO, framework SQL at DEBUG (remove in prod) -->
+    <logger name="com.connect.villo" level="INFO"/>
+    <logger name="org.hibernate.SQL" level="DEBUG"/>
+    <logger name="org.hibernate.orm.jdbc.bind" level="TRACE"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

@@ -1,17 +1,23 @@
 HELP.md
 target/
-.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-target/
+
+### Application ###
 logs/
 uploads/
 *.log
+.env
+*.env
+
+### IntelliJ IDEA ###
 .idea/
+*.iws
 *.iml
+*.ipr
 
-
-### STS ###
+### Eclipse / STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -19,12 +25,6 @@ uploads/
 .settings
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
 
 ### NetBeans ###
 /nbproject/private/
@@ -38,3 +38,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
