@@ -78,7 +78,8 @@ In IntelliJ: *Run → Edit Configurations → Environment variables*.
 ./mvnw clean verify
 ```
 
-Tests run against an in-memory H2 database (`src/test/resources/application.yaml`), so no MySQL is needed for `mvnw test`.
+`mvnw test` boots the full Spring context, so it needs the same MySQL environment variables as the app.
+Run it from the same terminal where `DB_*` variables are set.
 
 ## Project Structure
 
