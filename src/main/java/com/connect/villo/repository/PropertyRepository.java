@@ -34,4 +34,13 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
 
     /** Host dashboard: every property of a host, DRAFT included, newest first. */
     List<Property> findByHost_IdOrderByCreatedAtDesc(Long hostId);
+
+    /**
+     * SELECT ... FOR UPDATE on the property row.
+     * Serialises concurrent booking attempts on the same property so that the
+     * overlap check and the insert happen atomically (no double booking).
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Property p where p.id = :id")
+    java.util.Optional<Property> findWithLockById(@Param("id") Long id);
 }

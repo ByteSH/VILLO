@@ -80,6 +80,12 @@ In IntelliJ: *Run → Edit Configurations → Environment variables*.
 | POST | `/api/properties/{id}/images` | HOST | Upload image (multipart `file`, JPEG/PNG/WEBP, max 5MB) |
 | DELETE | `/api/properties/{id}/images/{imageId}` | HOST | Delete image (DB row + Supabase object) |
 | PATCH | `/api/properties/{id}/images/{imageId}/cover` | HOST | Set cover image |
+| POST | `/api/bookings` | JWT | Create booking (overlap check, PENDING) |
+| GET | `/api/bookings/my` | JWT | My bookings |
+| GET | `/api/bookings/{id}` | JWT | Booking detail (guest or host) |
+| PATCH | `/api/bookings/{id}/cancel` | JWT | Guest cancels own booking |
+| GET | `/api/host/bookings` | HOST | Bookings on own properties |
+| PATCH | `/api/host/bookings/{id}/confirm` | HOST | Confirm or reject a PENDING booking |
 
 ## Logging
 

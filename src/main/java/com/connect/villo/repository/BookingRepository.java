@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
@@ -52,4 +53,33 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     long countOverlapping(@Param("propertyId") Long propertyId,
                           @Param("checkIn") LocalDate checkIn,
                           @Param("checkOut") LocalDate checkOut);
+
+    /** "My bookings" — guest side, property + guest joined in one query. */
+    @Query("""
+        select b from Booking b
+        join fetch b.property
+        join fetch b.guest
+        where b.guest.id = :guestId
+        order by b.createdAt desc
+        """)
+    List<Booking> findByGuestIdWithDetails(@Param("guestId") Long guestId);
+
+    /** Host side — bookings on all properties owned by this host. */
+    @Query("""
+        select b from Booking b
+        join fetch b.property
+        join fetch b.guest
+        where b.property.host.id = :hostId
+        order by b.createdAt desc
+        """)
+    List<Booking> findByHostIdWithDetails(@Param("hostId") Long hostId);
+
+    /** Single booking with property + guest preloaded (for detail / access checks). */
+    @Query("""
+        select b from Booking b
+        join fetch b.property
+        join fetch b.guest
+        where b.id = :id
+        """)
+    Optional<Booking> findByIdWithDetails(@Param("id") Long id);
 }
