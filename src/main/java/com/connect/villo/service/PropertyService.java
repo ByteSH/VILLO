@@ -12,6 +12,7 @@ import com.connect.villo.repository.BookingRepository;
 import com.connect.villo.repository.PropertyImageRepository;
 import com.connect.villo.repository.PropertyRepository;
 import com.connect.villo.repository.ReviewRepository;
+import com.connect.villo.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,13 +36,13 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class PropertyService {
 
-    private static final String MEDIA_PREFIX = "/media/";
     private static final int MAX_REVIEW_PAGE_SIZE = 50;
 
     private final PropertyRepository propertyRepository;
     private final PropertyImageRepository imageRepository;
     private final BookingRepository bookingRepository;
     private final ReviewRepository reviewRepository;
+    private final StorageService storageService;
 
     // ------------------------------------------------------------------ list
 
@@ -58,7 +59,7 @@ public class PropertyService {
         Map<Long, String> covers = imageRepository.findCovers(ids).stream()
                 .collect(Collectors.toMap(
                         PropertyImageRepository.CoverRow::getPropertyId,
-                        row -> imageUrl(row.getImageKey())));
+                        row -> storageService.publicUrl(row.getImageKey())));
 
         // earliest current/upcoming booking per property wins (query is ordered by checkIn)
         Map<Long, BookingStatus> bookingStatuses = bookingRepository
@@ -98,7 +99,7 @@ public class PropertyService {
         Property property = findActiveProperty(id);
 
         List<PropertyImageDto> images = imageRepository.findByProperty_IdOrderBySortOrderAsc(id).stream()
-                .map(i -> new PropertyImageDto(i.getId(), imageUrl(i.getImageKey()), i.getSortOrder(), i.getCover()))
+                .map(i -> new PropertyImageDto(i.getId(), storageService.publicUrl(i.getImageKey()), i.getSortOrder(), i.getCover()))
                 .toList();
 
         List<Review> reviews = reviewRepository.findByPropertyIdWithGuest(id);
@@ -218,8 +219,4 @@ public class PropertyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Property not found: " + id));
     }
 
-    /** Absolute URLs (seeded samples) pass through; storage keys get the media prefix. */
-    private String imageUrl(String key) {
-        return key.startsWith("http://") || key.startsWith("https://") ? key : MEDIA_PREFIX + key;
-    }
 }

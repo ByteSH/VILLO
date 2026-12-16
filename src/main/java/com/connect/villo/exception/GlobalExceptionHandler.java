@@ -121,6 +121,25 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "Request conflicts with existing data", req, null);
     }
 
+    /** Image upload too large (spring.servlet.multipart limits) -> 400. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUpload(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "File is too large. Maximum size is 5MB.", req, null);
+    }
+
+    /** Multipart field "file" missing -> 400. */
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<Map<String, Object>> handleMissingPart(Exception ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Missing multipart field 'file'", req, null);
+    }
+
+    /** Object storage failure -> 502 (upstream dependency, not the client's fault). */
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<Map<String, Object>> handleStorage(StorageException ex, HttpServletRequest req) {
+        log.error("Storage error on {}: {}", req.getRequestURI(), ex.getMessage(), ex);
+        return build(HttpStatus.BAD_GATEWAY, "Image storage is not available right now. Please try again.", req, null);
+    }
+
     /** Anything unexpected -> 500. Log the stacktrace, return a safe generic message. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex, HttpServletRequest req) {

@@ -55,16 +55,31 @@ In IntelliJ: *Run → Edit Configurations → Environment variables*.
 | `DB_PASS` | *(empty)* | Database password |
 | `APP_PORT` | `8080` | HTTP port |
 | `LOG_PATH` | `logs` | Directory for log files |
+| `JWT_SECRET` | dev secret | HS256 signing key (min 32 chars) |
+| `SUPABASE_URL` | — | Supabase project URL |
+| `SUPABASE_SERVICE_KEY` | — | Supabase service_role key (server side only) |
+| `SUPABASE_BUCKET` | `villo-property-images` | Public storage bucket for property images |
 
 ## API
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/public/health-check` | Liveness check |
-
-```json
-{ "status": "OK", "app": "VILLO", "timestamp": "2026-12-10T09:00:00Z" }
-```
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/public/health-check` | — | Liveness check |
+| GET | `/api/properties?city=` | — | Active properties list |
+| GET | `/api/properties/{id}` | — | Property detail |
+| GET | `/api/properties/{id}/reviews?page=&size=` | — | Paginated reviews |
+| GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | — | Date availability + price quote |
+| POST | `/api/auth/register` | — | Register GUEST/HOST (sends OTP) |
+| POST | `/api/auth/login` | — | Send LOGIN OTP |
+| POST | `/api/auth/login/verify` | — | Verify OTP -> JWT |
+| GET | `/api/auth/me` | JWT | Current user |
+| POST | `/api/properties` | HOST | Create property (DRAFT) |
+| PUT | `/api/properties/{id}` | HOST | Update own property |
+| PATCH | `/api/properties/{id}/status` | HOST | Change status (DRAFT/ACTIVE/INACTIVE) |
+| GET | `/api/host/properties` | HOST | Own properties incl. DRAFT |
+| POST | `/api/properties/{id}/images` | HOST | Upload image (multipart `file`, JPEG/PNG/WEBP, max 5MB) |
+| DELETE | `/api/properties/{id}/images/{imageId}` | HOST | Delete image (DB row + Supabase object) |
+| PATCH | `/api/properties/{id}/images/{imageId}/cover` | HOST | Set cover image |
 
 ## Logging
 

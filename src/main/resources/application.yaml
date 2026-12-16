@@ -43,6 +43,10 @@ app:
     resend-cooldown-seconds: 60
     max-per-day: 5
     expose-in-response: ${OTP_EXPOSE:true}     # dev only — false in prod
+  supabase:
+    url: ${SUPABASE_URL:}
+    service-key: ${SUPABASE_SERVICE_KEY:}      # service_role key — server side only, never commit
+    bucket: ${SUPABASE_BUCKET:villo-property-images}
 
 logging:
   level:

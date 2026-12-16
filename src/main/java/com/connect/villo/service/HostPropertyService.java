@@ -11,6 +11,7 @@ import com.connect.villo.exception.ResourceNotFoundException;
 import com.connect.villo.repository.PropertyImageRepository;
 import com.connect.villo.repository.PropertyRepository;
 import com.connect.villo.repository.UserRepository;
+import com.connect.villo.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +29,11 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class HostPropertyService {
 
-    private static final String MEDIA_PREFIX = "/media/";
 
     private final PropertyRepository propertyRepository;
     private final PropertyImageRepository imageRepository;
     private final UserRepository userRepository;
+    private final StorageService storageService;
 
     /** Create a property for the logged-in host. Always starts as DRAFT. */
     @Transactional
@@ -82,7 +83,7 @@ public class HostPropertyService {
         propertyRepository.save(property);
 
         String cover = imageRepository.findFirstByProperty_IdAndCoverTrue(id)
-                .map(img -> imageUrl(img.getImageKey()))
+                .map(img -> storageService.publicUrl(img.getImageKey()))
                 .orElse(null);
         return toResponse(property, cover);
     }
@@ -101,7 +102,7 @@ public class HostPropertyService {
         propertyRepository.save(property);
 
         String cover = imageRepository.findFirstByProperty_IdAndCoverTrue(id)
-                .map(img -> imageUrl(img.getImageKey()))
+                .map(img -> storageService.publicUrl(img.getImageKey()))
                 .orElse(null);
         return toResponse(property, cover);
     }
@@ -117,7 +118,7 @@ public class HostPropertyService {
         Map<Long, String> covers = imageRepository.findCovers(ids).stream()
                 .collect(Collectors.toMap(
                         PropertyImageRepository.CoverRow::getPropertyId,
-                        row -> imageUrl(row.getImageKey())));
+                        row -> storageService.publicUrl(row.getImageKey())));
 
         return properties.stream()
                 .map(p -> toResponse(p, covers.get(p.getId())))
@@ -172,8 +173,4 @@ public class HostPropertyService {
                 p.getUpdatedAt());
     }
 
-    /** Absolute URLs (seeded samples) pass through; storage keys get the media prefix. */
-    private String imageUrl(String key) {
-        return key.startsWith("http://") || key.startsWith("https://") ? key : MEDIA_PREFIX + key;
-    }
 }
