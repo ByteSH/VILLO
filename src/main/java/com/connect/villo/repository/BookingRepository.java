@@ -3,6 +3,7 @@ package com.connect.villo.repository;
 import com.connect.villo.entity.Booking;
 import com.connect.villo.enums.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -90,7 +91,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
      * Auto-completion: CONFIRMED bookings whose check-out day has arrived become COMPLETED.
      * Run by {@code BookingCompletionScheduler} once a day.
      */
-    @org.springframework.data.jpa.repository.Modifying
+    @Modifying
     @Query("""
         update Booking b
         set b.status = com.connect.villo.enums.BookingStatus.COMPLETED

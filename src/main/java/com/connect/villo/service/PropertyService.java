@@ -2,17 +2,14 @@ package com.connect.villo.service;
 
 import com.connect.villo.dto.*;
 import com.connect.villo.entity.Property;
-import com.connect.villo.entity.PropertyImage;
 import com.connect.villo.entity.Review;
 import com.connect.villo.enums.BookingStatus;
 import com.connect.villo.enums.PropertyStatus;
 import com.connect.villo.exception.BadRequestException;
-import com.connect.villo.exception.ResourceNotFoundException;
 import com.connect.villo.repository.BookingRepository;
-import com.connect.villo.repository.PropertyImageRepository;
 import com.connect.villo.repository.PropertyRepository;
 import com.connect.villo.repository.ReviewRepository;
-import com.connect.villo.storage.StorageService;
+import com.connect.villo.util.Ratings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,8 +25,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Read-side business logic for properties.
- * Read-only transaction by default; only ACTIVE properties are exposed publicly.
+ * Public (read-only) property APIs: list, detail, reviews, availability.
+ * Only ACTIVE properties are exposed; DRAFT/INACTIVE behave like 404.
  */
 @Service
 @RequiredArgsConstructor
@@ -39,13 +36,14 @@ public class PropertyService {
     private static final int MAX_REVIEW_PAGE_SIZE = 50;
 
     private final PropertyRepository propertyRepository;
-    private final PropertyImageRepository imageRepository;
     private final BookingRepository bookingRepository;
     private final ReviewRepository reviewRepository;
-    private final StorageService storageService;
+    private final PropertyLookup propertyLookup;
+    private final PropertyMapper propertyMapper;
 
     // ------------------------------------------------------------------ list
 
+    /** Active properties, optional case-insensitive city filter. */
     public List<PropertyListResponse> list(String city) {
         String cityFilter = (city == null || city.isBlank()) ? null : city.trim();
 
@@ -55,11 +53,7 @@ public class PropertyService {
         }
 
         List<Long> ids = rows.stream().map(PropertyListRow::getId).toList();
-
-        Map<Long, String> covers = imageRepository.findCovers(ids).stream()
-                .collect(Collectors.toMap(
-                        PropertyImageRepository.CoverRow::getPropertyId,
-                        row -> storageService.publicUrl(row.getImageKey())));
+        Map<Long, String> covers = propertyMapper.coverUrls(ids);
 
         // earliest current/upcoming booking per property wins (query is ordered by checkIn)
         Map<Long, BookingStatus> bookingStatuses = bookingRepository
@@ -81,7 +75,7 @@ public class PropertyService {
                         row.getStatus(),
                         row.getHostName(),
                         covers.get(row.getId()),
-                        row.getAvgRating() == null ? null : Math.round(row.getAvgRating() * 10) / 10.0,
+                        Ratings.round1(row.getAvgRating()),
                         row.getReviewCount(),
                         bookingStatuses.get(row.getId())))
                 .toList();
@@ -90,33 +84,32 @@ public class PropertyService {
     // ---------------------------------------------------------------- detail
 
     /**
-     * Full property detail for the public detail page.
-     * Only ACTIVE properties are visible; DRAFT/INACTIVE throw 404.
-     * Aggregates (avgRating, reviewCount) are computed in Java from the same
-     * review list that is returned inline, so no extra query is needed.
+     * Full detail of one ACTIVE property: host, images, rating and inline reviews,
+     * plus the current/upcoming booking status and whether a stay is ongoing today.
+     * Rating aggregates are computed from the same review list (no extra query).
      */
     public PropertyDetailResponse detail(Long id) {
-        Property property = findActiveProperty(id);
+        Property property = propertyLookup.active(id);
 
-        List<PropertyImageDto> images = imageRepository.findByProperty_IdOrderBySortOrderAsc(id).stream()
-                .map(i -> new PropertyImageDto(i.getId(), storageService.publicUrl(i.getImageKey()), i.getSortOrder(), i.getCover()))
-                .toList();
-
+        List<PropertyImageDto> images = propertyMapper.images(id);
         List<Review> reviews = reviewRepository.findByPropertyIdWithGuest(id);
-        double avg = reviews.stream().mapToInt(Review::getRating).average().orElse(0);
 
         // Active = current or upcoming (checkOut >= today), earliest first.
         LocalDate today = LocalDate.now();
         List<BookingRepository.ActiveBookingRow> active = bookingRepository.findActiveBookings(List.of(id), today);
 
-        // bookingStatus: nearest active booking's status (null when there is none).
+        // nearest active booking's status (null when there is none)
         BookingStatus bookingStatus = active.isEmpty() ? null : active.get(0).getStatus();
 
-        // bookedNow: is a CONFIRMED stay happening today? (checkIn <= today < checkOut)
+        // a CONFIRMED stay happening today: checkIn <= today < checkOut
         boolean bookedNow = active.stream().anyMatch(b ->
                 b.getStatus() == BookingStatus.CONFIRMED
                         && !b.getCheckIn().isAfter(today)
                         && b.getCheckOut().isAfter(today));
+
+        Double avgRating = reviews.isEmpty()
+                ? null
+                : Ratings.round1(reviews.stream().mapToInt(Review::getRating).average().orElse(0));
 
         return new PropertyDetailResponse(
                 property.getId(),
@@ -140,7 +133,7 @@ public class PropertyService {
                         property.getHost().getName(),
                         property.getHost().getCreatedAt()),
                 images,
-                reviews.isEmpty() ? null : Math.round(avg * 10) / 10.0,
+                avgRating,
                 (long) reviews.size(),
                 bookingStatus,
                 bookedNow,
@@ -153,11 +146,11 @@ public class PropertyService {
     // --------------------------------------------------------------- reviews
 
     /**
-     * Paginated reviews for a property, newest first.
+     * Paginated reviews of a property, newest first.
      * Page size is clamped to [1, 50] so a client cannot request 10_000 rows.
      */
     public Page<ReviewResponse> reviews(Long propertyId, int page, int size) {
-        Property property = findActiveProperty(propertyId);
+        Property property = propertyLookup.active(propertyId);
 
         int safeSize = Math.min(Math.max(size, 1), MAX_REVIEW_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
@@ -184,7 +177,7 @@ public class PropertyService {
      * the next check-in, so ranges are half-open [checkIn, checkOut).
      */
     public AvailabilityResponse availability(Long propertyId, LocalDate checkIn, LocalDate checkOut) {
-        // --- input guards: fail with 400 before touching the database
+        // input guards: fail with 400 before touching the database
         if (checkIn == null || checkOut == null) {
             throw new BadRequestException("checkIn and checkOut are required (yyyy-MM-dd)");
         }
@@ -195,12 +188,11 @@ public class PropertyService {
             throw new BadRequestException("checkIn cannot be in the past");
         }
 
-        // 404 when the property does not exist or is not ACTIVE
-        Property property = findActiveProperty(propertyId);
+        Property property = propertyLookup.active(propertyId);
 
         long overlaps = bookingRepository.countOverlapping(propertyId, checkIn, checkOut);
         long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
-        // price is taken from the DB, never trusted from the client
+        // price always comes from the database, never from the client
         BigDecimal total = property.getPricePerNight().multiply(BigDecimal.valueOf(nights));
 
         return new AvailabilityResponse(
@@ -211,13 +203,4 @@ public class PropertyService {
                 property.getPricePerNight(),
                 total);
     }
-
-    // --------------------------------------------------------------- helpers
-
-    private Property findActiveProperty(Long id) {
-        return propertyRepository.findById(id)
-                .filter(p -> p.getStatus() == PropertyStatus.ACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException("Property not found: " + id));
-    }
-
 }

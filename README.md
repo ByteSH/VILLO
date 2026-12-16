@@ -62,6 +62,8 @@ In IntelliJ: *Run → Edit Configurations → Environment variables*.
 
 ## API
 
+Full reference with request/response examples and test cases: [`docs/API_DOCUMENTATION.md`](docs/API_DOCUMENTATION.md)
+
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/public/health-check` | — | Liveness check |

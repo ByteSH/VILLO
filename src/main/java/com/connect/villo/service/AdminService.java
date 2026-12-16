@@ -6,13 +6,11 @@ import com.connect.villo.entity.Property;
 import com.connect.villo.enums.BookingStatus;
 import com.connect.villo.enums.PropertyStatus;
 import com.connect.villo.enums.Role;
-import com.connect.villo.exception.ResourceNotFoundException;
 import com.connect.villo.repository.BookingRepository;
-import com.connect.villo.repository.PropertyImageRepository;
 import com.connect.villo.repository.PropertyRepository;
 import com.connect.villo.repository.ReviewRepository;
 import com.connect.villo.repository.UserRepository;
-import com.connect.villo.storage.StorageService;
+import com.connect.villo.util.Ratings;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,13 +25,11 @@ public class AdminService {
     private final PropertyRepository propertyRepository;
     private final BookingRepository bookingRepository;
     private final ReviewRepository reviewRepository;
-    private final PropertyImageRepository imageRepository;
-    private final StorageService storageService;
+    private final PropertyLookup propertyLookup;
+    private final PropertyMapper propertyMapper;
 
-    /** Single aggregate query set for GET /api/admin/stats. */
+    /** Counts for GET /api/admin/stats. */
     public AdminStatsResponse stats() {
-        Double avg = reviewRepository.averageRating();
-
         return new AdminStatsResponse(
                 userRepository.count(),
                 userRepository.countByRole(Role.HOST),
@@ -48,41 +44,19 @@ public class AdminService {
                 bookingRepository.countByStatus(BookingStatus.COMPLETED),
                 bookingRepository.countByStatus(BookingStatus.CANCELLED),
                 reviewRepository.count(),
-                avg == null ? null : Math.round(avg * 10) / 10.0);
+                Ratings.round1(reviewRepository.averageRating()));
     }
 
-    /** Admin approves a property: status becomes ACTIVE (idempotent if already ACTIVE). */
+    /** Admin approves a property: status becomes ACTIVE (idempotent when already ACTIVE). */
     @Transactional
     public HostPropertyResponse approve(Long propertyId) {
-        Property property = propertyRepository.findById(propertyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Property not found: " + propertyId));
+        Property property = propertyLookup.any(propertyId);
 
         if (property.getStatus() != PropertyStatus.ACTIVE) {
             property.setStatus(PropertyStatus.ACTIVE);
             propertyRepository.save(property);
         }
 
-        String cover = imageRepository.findFirstByProperty_IdAndCoverTrue(propertyId)
-                .map(img -> storageService.publicUrl(img.getImageKey()))
-                .orElse(null);
-
-        return new HostPropertyResponse(
-                property.getId(),
-                property.getTitle(),
-                property.getDescription(),
-                property.getCity(),
-                property.getDistrict(),
-                property.getState(),
-                property.getAddress(),
-                property.getPricePerNight(),
-                property.getMaxGuests(),
-                property.getBedrooms(),
-                property.getBathrooms(),
-                property.getPool(),
-                property.getTurf(),
-                property.getStatus(),
-                cover,
-                property.getCreatedAt(),
-                property.getUpdatedAt());
+        return propertyMapper.toHostResponse(property, propertyMapper.coverUrl(propertyId));
     }
 }

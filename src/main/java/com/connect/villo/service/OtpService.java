@@ -8,7 +8,6 @@ import com.connect.villo.exception.BadRequestException;
 import com.connect.villo.exception.TooManyRequestsException;
 import com.connect.villo.repository.OtpCodeRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +19,6 @@ import java.time.LocalDateTime;
  * OTP lifecycle: generate -> hash -> store -> send, then verify with expiry + attempt limits.
  * Plain OTP never touches the database or the logs.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class OtpService {

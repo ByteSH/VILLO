@@ -1,10 +1,12 @@
 package com.connect.villo.config;
 
 import com.connect.villo.security.JwtAuthFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,10 +17,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.io.IOException;
+
 /**
  * Stateless JWT security.
- * Public: health check, auth endpoints, media and GET property APIs.
- * Everything else requires a valid Bearer token.
+ * Public: health check, auth endpoints and GET property APIs.
+ * Everything else requires a valid Bearer token; role checks live on controllers via @PreAuthorize.
  */
 @Configuration
 @EnableWebSecurity
@@ -39,25 +43,26 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/me").authenticated()          // needs a valid token
-                        .requestMatchers("/public/**", "/api/auth/**", "/media/**").permitAll()
+                        .requestMatchers("/api/auth/me").authenticated()
+                        .requestMatchers("/public/**", "/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/properties/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, res, e) -> writeJson(res, 401, "Unauthorized",
-                                "Authentication required"))
-                        .accessDeniedHandler((req, res, e) -> writeJson(res, 403, "Forbidden",
-                                "You do not have permission to perform this action")))
+                        .authenticationEntryPoint((req, res, e) ->
+                                writeJson(res, HttpStatus.UNAUTHORIZED, "Authentication required"))
+                        .accessDeniedHandler((req, res, e) ->
+                                writeJson(res, HttpStatus.FORBIDDEN, "You do not have permission to perform this action")))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
-    private void writeJson(jakarta.servlet.http.HttpServletResponse res, int status,
-                           String error, String message) throws java.io.IOException {
-        res.setStatus(status);
+    /** Minimal JSON for security-layer errors (401 / 403) thrown before a controller is reached. */
+    private void writeJson(HttpServletResponse res, HttpStatus status, String message) throws IOException {
+        res.setStatus(status.value());
         res.setContentType("application/json");
-        res.getWriter().write("{\"status\":" + status
-                + ",\"error\":\"" + error + "\",\"message\":\"" + message + "\"}");
+        res.getWriter().write("{\"status\":" + status.value()
+                + ",\"error\":\"" + status.getReasonPhrase()
+                + "\",\"message\":\"" + message + "\"}");
     }
 }

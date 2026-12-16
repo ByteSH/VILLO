@@ -7,6 +7,7 @@ import com.connect.villo.entity.Property;
 import com.connect.villo.entity.User;
 import com.connect.villo.enums.BookingStatus;
 import com.connect.villo.enums.PropertyStatus;
+import com.connect.villo.enums.Role;
 import com.connect.villo.exception.BadRequestException;
 import com.connect.villo.exception.ConflictException;
 import com.connect.villo.exception.ForbiddenException;
@@ -160,7 +161,7 @@ public class BookingService {
     private void assertCanView(Booking booking, AuthUser user) {
         boolean isGuest = booking.getGuest().getId().equals(user.id());
         boolean isHost = booking.getProperty().getHost().getId().equals(user.id());
-        boolean isAdmin = user.role() == com.connect.villo.enums.Role.ADMIN;
+        boolean isAdmin = user.role() == Role.ADMIN;
 
         if (!isGuest && !isHost && !isAdmin) {
             throw new ForbiddenException("You do not have access to this booking");

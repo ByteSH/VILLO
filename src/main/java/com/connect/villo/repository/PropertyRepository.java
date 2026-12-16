@@ -3,12 +3,16 @@ package com.connect.villo.repository;
 import com.connect.villo.dto.PropertyListRow;
 import com.connect.villo.entity.Property;
 import com.connect.villo.enums.PropertyStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
+/** Property queries: public list projection, host list, lock-for-booking and admin counts. */
 public interface PropertyRepository extends JpaRepository<Property, Long> {
 
     @Query("""
@@ -43,7 +47,7 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
      * Serialises concurrent booking attempts on the same property so that the
      * overlap check and the insert happen atomically (no double booking).
      */
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Property p where p.id = :id")
-    java.util.Optional<Property> findWithLockById(@Param("id") Long id);
+    Optional<Property> findWithLockById(@Param("id") Long id);
 }
