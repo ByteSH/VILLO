@@ -35,6 +35,9 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
     /** Host dashboard: every property of a host, DRAFT included, newest first. */
     List<Property> findByHost_IdOrderByCreatedAtDesc(Long hostId);
 
+    /** Admin stats. */
+    long countByStatus(PropertyStatus status);
+
     /**
      * SELECT ... FOR UPDATE on the property row.
      * Serialises concurrent booking attempts on the same property so that the

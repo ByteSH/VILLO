@@ -7,7 +7,8 @@ INSERT IGNORE INTO users (name, email, password_hash, phone, role, created_at) V
 ('Sunita Devi',    'host2@villo.test',  'CHANGE_ME_BCRYPT_HASH', '9876543211', 'HOST',  NOW()),
 ('Aarav Sharma',   'guest1@villo.test', 'CHANGE_ME_BCRYPT_HASH', '9876543212', 'GUEST', NOW()),
 ('Priya Nair',     'guest2@villo.test', 'CHANGE_ME_BCRYPT_HASH', '9876543213', 'GUEST', NOW()),
-('Imran Qureshi',  'guest3@villo.test', 'CHANGE_ME_BCRYPT_HASH', '9876543214', 'GUEST', NOW());
+('Imran Qureshi',  'guest3@villo.test', 'CHANGE_ME_BCRYPT_HASH', '9876543214', 'GUEST', NOW()),
+('Admin User',     'admin@villo.test',  'CHANGE_ME_BCRYPT_HASH', '9000000000', 'ADMIN', NOW());
 
 -- ----------------------------------------------------------- properties (5)
 INSERT INTO properties (host_id, title, description, city, district, state, address,

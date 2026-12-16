@@ -157,7 +157,7 @@ public class PropertyService {
      * Page size is clamped to [1, 50] so a client cannot request 10_000 rows.
      */
     public Page<ReviewResponse> reviews(Long propertyId, int page, int size) {
-        findActiveProperty(propertyId);
+        Property property = findActiveProperty(propertyId);
 
         int safeSize = Math.min(Math.max(size, 1), MAX_REVIEW_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
@@ -166,6 +166,7 @@ public class PropertyService {
                 .map(r -> new ReviewResponse(
                         r.getId(),
                         r.getProperty().getId(),
+                        property.getTitle(),
                         r.getBooking().getId(),
                         r.getGuest().getId(),
                         r.getGuest().getName(),

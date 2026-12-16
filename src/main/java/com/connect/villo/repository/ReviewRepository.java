@@ -29,4 +29,19 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
         """,
         countQuery = "select count(r) from Review r where r.property.id = :propertyId")
     Page<Review> findPageByPropertyId(@Param("propertyId") Long propertyId, Pageable pageable);
+
+    /** Reviews written by one guest, newest first (property + guest joined). */
+    @Query("""
+        select r from Review r
+        join fetch r.property
+        join fetch r.guest
+        where r.guest.id = :guestId
+        order by r.createdAt desc
+        """)
+    List<Review> findByGuestIdWithDetails(@Param("guestId") Long guestId);
+
+    boolean existsByBooking_Id(Long bookingId);
+
+    @Query("select avg(r.rating) from Review r")
+    Double averageRating();
 }

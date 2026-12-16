@@ -82,4 +82,20 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         where b.id = :id
         """)
     Optional<Booking> findByIdWithDetails(@Param("id") Long id);
+
+    /** Admin stats. */
+    long countByStatus(BookingStatus status);
+
+    /**
+     * Auto-completion: CONFIRMED bookings whose check-out day has arrived become COMPLETED.
+     * Run by {@code BookingCompletionScheduler} once a day.
+     */
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("""
+        update Booking b
+        set b.status = com.connect.villo.enums.BookingStatus.COMPLETED
+        where b.status = com.connect.villo.enums.BookingStatus.CONFIRMED
+          and b.checkOut <= :today
+        """)
+    int completePastConfirmed(@Param("today") LocalDate today);
 }

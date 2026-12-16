@@ -86,6 +86,10 @@ In IntelliJ: *Run → Edit Configurations → Environment variables*.
 | PATCH | `/api/bookings/{id}/cancel` | JWT | Guest cancels own booking |
 | GET | `/api/host/bookings` | HOST | Bookings on own properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | HOST | Confirm or reject a PENDING booking |
+| POST | `/api/bookings/{id}/review` | JWT | Review own COMPLETED booking (once) |
+| GET | `/api/reviews/my` | JWT | Reviews written by me |
+| GET | `/api/admin/stats` | ADMIN | Dashboard counts |
+| PATCH | `/api/admin/properties/{id}/approve` | ADMIN | Approve property (set ACTIVE) |
 
 ## Logging
 
