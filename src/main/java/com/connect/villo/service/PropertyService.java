@@ -26,6 +26,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Read-side business logic for properties.
+ * Read-only transaction by default; only ACTIVE properties are exposed publicly.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -84,6 +88,12 @@ public class PropertyService {
 
     // ---------------------------------------------------------------- detail
 
+    /**
+     * Full property detail for the public detail page.
+     * Only ACTIVE properties are visible; DRAFT/INACTIVE throw 404.
+     * Aggregates (avgRating, reviewCount) are computed in Java from the same
+     * review list that is returned inline, so no extra query is needed.
+     */
     public PropertyDetailResponse detail(Long id) {
         Property property = findActiveProperty(id);
 
@@ -94,10 +104,14 @@ public class PropertyService {
         List<Review> reviews = reviewRepository.findByPropertyIdWithGuest(id);
         double avg = reviews.stream().mapToInt(Review::getRating).average().orElse(0);
 
+        // Active = current or upcoming (checkOut >= today), earliest first.
         LocalDate today = LocalDate.now();
         List<BookingRepository.ActiveBookingRow> active = bookingRepository.findActiveBookings(List.of(id), today);
 
+        // bookingStatus: nearest active booking's status (null when there is none).
         BookingStatus bookingStatus = active.isEmpty() ? null : active.get(0).getStatus();
+
+        // bookedNow: is a CONFIRMED stay happening today? (checkIn <= today < checkOut)
         boolean bookedNow = active.stream().anyMatch(b ->
                 b.getStatus() == BookingStatus.CONFIRMED
                         && !b.getCheckIn().isAfter(today)
@@ -137,6 +151,10 @@ public class PropertyService {
 
     // --------------------------------------------------------------- reviews
 
+    /**
+     * Paginated reviews for a property, newest first.
+     * Page size is clamped to [1, 50] so a client cannot request 10_000 rows.
+     */
     public Page<ReviewResponse> reviews(Long propertyId, int page, int size) {
         findActiveProperty(propertyId);
 
@@ -157,7 +175,14 @@ public class PropertyService {
 
     // ---------------------------------------------------------- availability
 
+    /**
+     * Date-overlap check + price quote for a date range.
+     * Overlap is counted against PENDING and CONFIRMED bookings only
+     * (CANCELLED/COMPLETED do not block dates). Check-out day is free for
+     * the next check-in, so ranges are half-open [checkIn, checkOut).
+     */
     public AvailabilityResponse availability(Long propertyId, LocalDate checkIn, LocalDate checkOut) {
+        // --- input guards: fail with 400 before touching the database
         if (checkIn == null || checkOut == null) {
             throw new BadRequestException("checkIn and checkOut are required (yyyy-MM-dd)");
         }
@@ -168,10 +193,12 @@ public class PropertyService {
             throw new BadRequestException("checkIn cannot be in the past");
         }
 
+        // 404 when the property does not exist or is not ACTIVE
         Property property = findActiveProperty(propertyId);
 
         long overlaps = bookingRepository.countOverlapping(propertyId, checkIn, checkOut);
         long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
+        // price is taken from the DB, never trusted from the client
         BigDecimal total = property.getPricePerNight().multiply(BigDecimal.valueOf(nights));
 
         return new AvailabilityResponse(

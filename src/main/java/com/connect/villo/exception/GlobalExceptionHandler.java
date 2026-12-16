@@ -1,50 +1,114 @@
 package com.connect.villo.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
-
+/**
+ * Central error handling for every controller.
+ * Keeps error responses in one consistent JSON shape:
+ * { timestamp, status, error, message, path }
+ */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /** Entity not found, or hidden from public (e.g. DRAFT property) -> 404. */
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(ResourceNotFoundException ex,
                                                               HttpServletRequest req) {
-        return build(HttpStatus.NOT_FOUND, ex.getMessage(), req);
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), req, null);
     }
 
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<Map<String, Object>> handleBadType(MethodArgumentTypeMismatchException ex,
-                                                             HttpServletRequest req) {
-        return build(HttpStatus.BAD_REQUEST, "Invalid value for '" + ex.getName() + "'", req);
-    }
-
-    @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<Map<String, Object>> handleMissingParam(MissingServletRequestParameterException ex,
-                                                                  HttpServletRequest req) {
-        return build(HttpStatus.BAD_REQUEST, "Missing required parameter '" + ex.getParameterName() + "'", req);
-    }
-
+    /** Business rule violation -> 400 (e.g. checkOut before checkIn). */
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(BadRequestException ex,
                                                                 HttpServletRequest req) {
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req);
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
     }
 
-    private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message, HttpServletRequest req) {
-        return ResponseEntity.status(status).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "status", status.value(),
-                "error", status.getReasonPhrase(),
-                "message", message,
-                "path", req.getRequestURI()));
+    /** Path variable / query param could not be converted -> 400 (e.g. /properties/abc). */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleBadType(MethodArgumentTypeMismatchException ex,
+                                                             HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Invalid value for '" + ex.getName() + "'", req, null);
+    }
+
+    /** Required @RequestParam missing -> 400. */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, Object>> handleMissingParam(MissingServletRequestParameterException ex,
+                                                                  HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Missing required parameter '" + ex.getParameterName() + "'", req, null);
+    }
+
+    /**
+     * @Valid failed on a request body -> 400 with per-field messages.
+     * Example: {"email": "must be a well-formed email address", "name": "must not be blank"}
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex,
+                                                                HttpServletRequest req) {
+        Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
+                .collect(Collectors.toMap(
+                        FieldError::getField,
+                        fe -> fe.getDefaultMessage() == null ? "invalid" : fe.getDefaultMessage(),
+                        (first, second) -> first,
+                        LinkedHashMap::new));
+
+        return build(HttpStatus.BAD_REQUEST, "Validation failed", req, fieldErrors);
+    }
+
+    /** Malformed or missing JSON body -> 400. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex,
+                                                                HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "Malformed request body", req, null);
+    }
+
+    /**
+     * DB constraint broken (unique email duplicate, FK violation, NOT NULL) -> 409.
+     * Never expose the SQL message; log it and return a generic message.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex,
+                                                                   HttpServletRequest req) {
+        log.warn("Data integrity violation on {}: {}", req.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Request conflicts with existing data", req, null);
+    }
+
+    /** Anything unexpected -> 500. Log the stacktrace, return a safe generic message. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex, HttpServletRequest req) {
+        log.error("Unhandled exception on {} {}", req.getMethod(), req.getRequestURI(), ex);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later.", req, null);
+    }
+
+    /** Common response shape. {@code details} is included only when present (e.g. field errors). */
+    private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message,
+                                                      HttpServletRequest req, Map<String, String> details) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", Instant.now().toString());
+        body.put("status", status.value());
+        body.put("error", status.getReasonPhrase());
+        body.put("message", message);
+        if (details != null && !details.isEmpty()) {
+            body.put("details", details);
+        }
+        body.put("path", req.getRequestURI());
+        return ResponseEntity.status(status).body(body);
     }
 }
