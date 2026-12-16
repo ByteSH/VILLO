@@ -31,6 +31,19 @@ spring:
 server:
   port: ${APP_PORT:${SERVER_PORT:8080}}
 
+app:
+  jwt:
+    # HS256 needs >= 32 chars. Override with JWT_SECRET in prod.
+    secret: ${JWT_SECRET:villo-dev-jwt-secret-change-me-in-prod-123456}
+    expiry-minutes: ${JWT_EXPIRY_MINUTES:1440}
+  otp:
+    length: 6
+    ttl-minutes: 5
+    max-attempts: 3
+    resend-cooldown-seconds: 60
+    max-per-day: 5
+    expose-in-response: ${OTP_EXPOSE:true}     # dev only — false in prod
+
 logging:
   level:
     com.connect.villo: DEBUG
