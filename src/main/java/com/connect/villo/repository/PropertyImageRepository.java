@@ -22,4 +22,6 @@ public interface PropertyImageRepository extends JpaRepository<PropertyImage, Lo
     List<CoverRow> findCovers(@Param("ids") List<Long> ids);
 
     List<PropertyImage> findByProperty_IdOrderBySortOrderAsc(Long propertyId);
+
+    java.util.Optional<PropertyImage> findFirstByProperty_IdAndCoverTrue(Long propertyId);
 }

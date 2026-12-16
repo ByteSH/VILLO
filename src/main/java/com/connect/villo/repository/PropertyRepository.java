@@ -31,4 +31,7 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
     List<PropertyListRow> findPropertyList(
             @Param("status") PropertyStatus status,
             @Param("city") String city);
+
+    /** Host dashboard: every property of a host, DRAFT included, newest first. */
+    List<Property> findByHost_IdOrderByCreatedAtDesc(Long hostId);
 }

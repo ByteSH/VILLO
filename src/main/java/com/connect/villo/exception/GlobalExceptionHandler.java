@@ -48,6 +48,23 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), req, null);
     }
 
+    /** Caller is authenticated but not allowed to touch this resource -> 403. */
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> handleForbidden(ForbiddenException ex,
+                                                                HttpServletRequest req) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), req, null);
+    }
+
+    /**
+     * @PreAuthorize denial (e.g. GUEST calling a HOST-only endpoint) -> 403.
+     * Needed because the catch-all Exception handler below would otherwise turn it into 500.
+     */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(Exception ex,
+                                                                  HttpServletRequest req) {
+        return build(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", req, null);
+    }
+
     /** Rate limit hit -> 429 (OTP cooldown, daily cap, too many wrong attempts). */
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<Map<String, Object>> handleTooManyRequests(TooManyRequestsException ex,
