@@ -205,20 +205,23 @@ GET /api/properties?city=guhagar
     "state": "Maharashtra",
     "pricePerNight": 1800.00,
     "maxGuests": 6,
+    "pool": false,
+    "turf": true,
     "status": "ACTIVE",
     "hostName": "Ramesh Patil",
     "coverImage": "https://picsum.photos/seed/villo-konkan-1/1200/800",
     "avgRating": 5.0,
     "reviewCount": 1,
-    "bookingStatus": "CONFIRMED"
+    "bookedDates": ["2026-12-26", "2026-12-27", "2026-12-28"]
   }
 ]
 ```
 
 | Field | Meaning |
 |---|---|
+| `pool`, `turf` | amenities booleans |
 | `status` | property status (always `ACTIVE` here) |
-| `bookingStatus` | nearest current/upcoming booking status: `PENDING`, `CONFIRMED` or `null` |
+| `bookedDates` | blocked nights between today and next 30 days from `PENDING`/`CONFIRMED` bookings (check-out day is free); `[]` when nothing is booked |
 | `avgRating` | rounded to 1 decimal, `null` if no reviews |
 | `coverImage` | resolved public URL or `null` |
 
@@ -942,7 +945,7 @@ GUEST_TOKEN=... HOST_TOKEN=... HOST2_TOKEN=... ADMIN_TOKEN=...
 | # | Request | Expected status | Expected body (key fields) |
 |---|---|---|---|
 | 1 | `GET /public/health-check` | 200 | `status:"OK"`, `app:"VILLO"` |
-| 2 | `GET /api/properties` | 200 | array, each has `id,title,city,pricePerNight,coverImage,avgRating,bookingStatus` |
+| 2 | `GET /api/properties` | 200 | array, each has `id,title,city,pricePerNight,pool,turf,coverImage,avgRating,reviewCount,bookedDates[]` |
 | 3 | `GET /api/properties?city=guhagar` | 200 | case-insensitive filter |
 | 4 | `GET /api/properties/1` | 200 | `host`, `images[]` (2), `reviews[]` (1), `bookingStatus`, `bookedNow` |
 | 5 | `GET /api/properties/999999` | 404 | `message:"Property not found: 999999"` |

@@ -20,9 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.TreeSet;
 
 /**
  * Public (read-only) property APIs: list, detail, reviews, availability.
@@ -34,6 +36,7 @@ import java.util.stream.Collectors;
 public class PropertyService {
 
     private static final int MAX_REVIEW_PAGE_SIZE = 50;
+    private static final int BOOKING_WINDOW_DAYS = 30;
 
     private final PropertyRepository propertyRepository;
     private final BookingRepository bookingRepository;
@@ -43,7 +46,11 @@ public class PropertyService {
 
     // ------------------------------------------------------------------ list
 
-    /** Active properties, optional case-insensitive city filter. */
+    /**
+     * Active properties, optional case-insensitive city filter.
+     * Each property also carries the dates (today .. next 30 days) that are
+     * already blocked by PENDING/CONFIRMED bookings.
+     */
     public List<PropertyListResponse> list(String city) {
         String cityFilter = (city == null || city.isBlank()) ? null : city.trim();
 
@@ -54,14 +61,7 @@ public class PropertyService {
 
         List<Long> ids = rows.stream().map(PropertyListRow::getId).toList();
         Map<Long, String> covers = propertyMapper.coverUrls(ids);
-
-        // earliest current/upcoming booking per property wins (query is ordered by checkIn)
-        Map<Long, BookingStatus> bookingStatuses = bookingRepository
-                .findActiveBookings(ids, LocalDate.now()).stream()
-                .collect(Collectors.toMap(
-                        BookingRepository.ActiveBookingRow::getPropertyId,
-                        BookingRepository.ActiveBookingRow::getStatus,
-                        (first, second) -> first));
+        Map<Long, List<LocalDate>> bookedDates = bookedDates(ids);
 
         return rows.stream()
                 .map(row -> new PropertyListResponse(
@@ -72,13 +72,39 @@ public class PropertyService {
                         row.getState(),
                         row.getPricePerNight(),
                         row.getMaxGuests(),
+                        row.getPool(),
+                        row.getTurf(),
                         row.getStatus(),
                         row.getHostName(),
                         covers.get(row.getId()),
                         Ratings.round1(row.getAvgRating()),
                         row.getReviewCount(),
-                        bookingStatuses.get(row.getId())))
+                        bookedDates.getOrDefault(row.getId(), List.of())))
                 .toList();
+    }
+
+    /**
+     * Booked (blocked) nights per property inside [today, today + 30 days).
+     * A range is expanded into individual dates; check-out day is not blocked
+     * (the guest leaves that morning), matching the overlap rule used by bookings.
+     */
+    private Map<Long, List<LocalDate>> bookedDates(List<Long> propertyIds) {
+        LocalDate today = LocalDate.now();
+        LocalDate windowEnd = today.plusDays(BOOKING_WINDOW_DAYS);
+
+        Map<Long, TreeSet<LocalDate>> blocked = new HashMap<>();
+        for (BookingRepository.BookedRangeRow range
+                : bookingRepository.findBookedRanges(propertyIds, today, windowEnd)) {
+            LocalDate start = range.getCheckIn().isBefore(today) ? today : range.getCheckIn();
+            LocalDate end = range.getCheckOut().isAfter(windowEnd) ? windowEnd : range.getCheckOut();
+            for (LocalDate day = start; day.isBefore(end); day = day.plusDays(1)) {
+                blocked.computeIfAbsent(range.getPropertyId(), id -> new TreeSet<>()).add(day);
+            }
+        }
+
+        Map<Long, List<LocalDate>> result = new HashMap<>();
+        blocked.forEach((id, dates) -> result.put(id, new ArrayList<>(dates)));
+        return result;
     }
 
     // ---------------------------------------------------------------- detail

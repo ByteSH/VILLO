@@ -84,6 +84,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         """)
     Optional<Booking> findByIdWithDetails(@Param("id") Long id);
 
+    /** A booked date range (used to build the per-property booked-dates list). */
+    interface BookedRangeRow {
+        Long getPropertyId();
+        LocalDate getCheckIn();
+        LocalDate getCheckOut();
+    }
+
+    /**
+     * Bookings that block dates inside the window [today, windowEnd) for these properties.
+     * Only PENDING and CONFIRMED bookings block dates.
+     */
+    @Query("""
+        select b.property.id as propertyId, b.checkIn as checkIn, b.checkOut as checkOut
+        from Booking b
+        where b.property.id in :ids
+          and b.status in (com.connect.villo.enums.BookingStatus.PENDING,
+                           com.connect.villo.enums.BookingStatus.CONFIRMED)
+          and b.checkIn < :windowEnd
+          and b.checkOut > :today
+        """)
+    List<BookedRangeRow> findBookedRanges(@Param("ids") List<Long> ids,
+                                          @Param("today") LocalDate today,
+                                          @Param("windowEnd") LocalDate windowEnd);
+
     /** Admin stats. */
     long countByStatus(BookingStatus status);
 

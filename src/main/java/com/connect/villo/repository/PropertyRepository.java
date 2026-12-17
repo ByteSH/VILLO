@@ -23,6 +23,8 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
                p.state         as state,
                p.pricePerNight as pricePerNight,
                p.maxGuests     as maxGuests,
+               p.pool          as pool,
+               p.turf          as turf,
                p.status        as status,
                p.host.name     as hostName,
                (select avg(r.rating) from Review r where r.property = p) as avgRating,

@@ -12,6 +12,8 @@ public interface PropertyListRow {
     String getState();
     BigDecimal getPricePerNight();
     Integer getMaxGuests();
+    Boolean getPool();
+    Boolean getTurf();
     PropertyStatus getStatus();
     String getHostName();
     Double getAvgRating();
