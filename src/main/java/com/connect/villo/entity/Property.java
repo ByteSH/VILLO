@@ -1,6 +1,5 @@
 package com.connect.villo.entity;
 
-import com.connect.villo.enums.PropertyStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -62,11 +61,6 @@ public class Property {
     @Column(nullable = false)
     @Builder.Default
     private Boolean turf = false;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    @Builder.Default
-    private PropertyStatus status = PropertyStatus.DRAFT;
 
     @CreationTimestamp
     @Column(updatable = false)

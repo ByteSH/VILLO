@@ -24,7 +24,7 @@ public class PropertyMapper {
     private final PropertyImageRepository imageRepository;
     private final StorageService storageService;
 
-    /** Host-side view of a property (DRAFT included). */
+    /** Host-side view of a property. */
     public HostPropertyResponse toHostResponse(Property p, String coverImage) {
         return new HostPropertyResponse(
                 p.getId(),
@@ -40,7 +40,6 @@ public class PropertyMapper {
                 p.getBathrooms(),
                 p.getPool(),
                 p.getTurf(),
-                p.getStatus(),
                 coverImage,
                 p.getCreatedAt(),
                 p.getUpdatedAt());

@@ -1,7 +1,5 @@
 package com.connect.villo.dto;
 
-import com.connect.villo.enums.PropertyStatus;
-
 import java.math.BigDecimal;
 
 public interface PropertyListRow {
@@ -14,8 +12,5 @@ public interface PropertyListRow {
     Integer getMaxGuests();
     Boolean getPool();
     Boolean getTurf();
-    PropertyStatus getStatus();
     String getHostName();
-    Double getAvgRating();
-    Long getReviewCount();
 }

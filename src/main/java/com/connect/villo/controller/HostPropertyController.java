@@ -2,7 +2,6 @@ package com.connect.villo.controller;
 
 import com.connect.villo.dto.HostPropertyResponse;
 import com.connect.villo.dto.PropertyCreateRequest;
-import com.connect.villo.dto.PropertyStatusUpdateRequest;
 import com.connect.villo.security.AuthUser;
 import com.connect.villo.service.HostPropertyService;
 import jakarta.validation.Valid;
@@ -27,7 +26,7 @@ public class HostPropertyController {
 
     private final HostPropertyService hostPropertyService;
 
-    /** POST /api/properties — create a property; starts as DRAFT. */
+    /** POST /api/properties — create a property. */
     @PostMapping("/properties")
     public ResponseEntity<HostPropertyResponse> create(@Valid @RequestBody PropertyCreateRequest req,
                                                         @AuthenticationPrincipal AuthUser user) {
@@ -35,7 +34,7 @@ public class HostPropertyController {
                 .body(hostPropertyService.create(req, user.id()));
     }
 
-    /** PUT /api/properties/{id} — update own property (editable fields only). */
+    /** PUT /api/properties/{id} — update own property. */
     @PutMapping("/properties/{id}")
     public ResponseEntity<HostPropertyResponse> update(@PathVariable Long id,
                                                         @Valid @RequestBody PropertyCreateRequest req,
@@ -43,15 +42,7 @@ public class HostPropertyController {
         return ResponseEntity.ok(hostPropertyService.update(id, req, user.id()));
     }
 
-    /** PATCH /api/properties/{id}/status — DRAFT -> ACTIVE/INACTIVE, ACTIVE -> INACTIVE, INACTIVE -> ACTIVE. */
-    @PatchMapping("/properties/{id}/status")
-    public ResponseEntity<HostPropertyResponse> updateStatus(@PathVariable Long id,
-                                                              @Valid @RequestBody PropertyStatusUpdateRequest req,
-                                                              @AuthenticationPrincipal AuthUser user) {
-        return ResponseEntity.ok(hostPropertyService.updateStatus(id, req.status(), user.id()));
-    }
-
-    /** GET /api/host/properties — all own properties, DRAFT included, newest first. */
+    /** GET /api/host/properties — all own properties, newest first. */
     @GetMapping("/host/properties")
     public ResponseEntity<List<HostPropertyResponse>> myProperties(@AuthenticationPrincipal AuthUser user) {
         return ResponseEntity.ok(hostPropertyService.list(user.id()));

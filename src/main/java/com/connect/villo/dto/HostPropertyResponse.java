@@ -1,11 +1,9 @@
 package com.connect.villo.dto;
 
-import com.connect.villo.enums.PropertyStatus;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Property representation for host-side APIs (DRAFT included). */
+/** Property representation for host-side APIs. */
 public record HostPropertyResponse(
         Long id,
         String title,
@@ -20,7 +18,6 @@ public record HostPropertyResponse(
         Integer bathrooms,
         Boolean pool,
         Boolean turf,
-        PropertyStatus status,
         String coverImage,
         LocalDateTime createdAt,
         LocalDateTime updatedAt

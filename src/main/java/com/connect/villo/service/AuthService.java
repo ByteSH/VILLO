@@ -3,8 +3,6 @@ package com.connect.villo.service;
 import com.connect.villo.dto.*;
 import com.connect.villo.entity.User;
 import com.connect.villo.enums.OtpPurpose;
-import com.connect.villo.enums.Role;
-import com.connect.villo.exception.BadRequestException;
 import com.connect.villo.exception.ConflictException;
 import com.connect.villo.exception.ResourceNotFoundException;
 import com.connect.villo.repository.UserRepository;
@@ -28,9 +26,6 @@ public class AuthService {
      */
     @Transactional
     public OtpSentResponse register(AuthRegisterRequest req) {
-        if (req.role() == Role.ADMIN) {
-            throw new BadRequestException("ADMIN role cannot be self-registered");
-        }
         if (userRepository.existsByPhone(req.phone())) {
             throw new ConflictException("Phone already registered. Please login instead.");
         }

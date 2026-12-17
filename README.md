@@ -66,19 +66,17 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/public/health-check` | — | Liveness check |
-| GET | `/api/properties?city=` | — | Active properties list |
-| GET | `/api/properties/{id}` | — | Property detail |
-| GET | `/api/properties/{id}/reviews?page=&size=` | — | Paginated reviews |
-| GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | — | Date availability + price quote |
-| POST | `/api/auth/register` | — | Register GUEST/HOST (sends OTP) |
-| POST | `/api/auth/login` | — | Send LOGIN OTP |
-| POST | `/api/auth/login/verify` | — | Verify OTP -> JWT |
+| GET | `/public/health-check` | - | Liveness check |
+| GET | `/api/properties?city=` | - | Properties list (pool, turf, bookedDates for next 30 days) |
+| GET | `/api/properties/{id}` | - | Property detail (bookedDates for next 3 months) |
+| GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | - | Date availability + price quote |
+| POST | `/api/auth/register` | - | Register GUEST/HOST (sends OTP) |
+| POST | `/api/auth/login` | - | Send LOGIN OTP |
+| POST | `/api/auth/login/verify` | - | Verify OTP -> JWT |
 | GET | `/api/auth/me` | JWT | Current user |
-| POST | `/api/properties` | HOST | Create property (DRAFT) |
+| POST | `/api/properties` | HOST | Create property |
 | PUT | `/api/properties/{id}` | HOST | Update own property |
-| PATCH | `/api/properties/{id}/status` | HOST | Change status (DRAFT/ACTIVE/INACTIVE) |
-| GET | `/api/host/properties` | HOST | Own properties incl. DRAFT |
+| GET | `/api/host/properties` | HOST | Own properties |
 | POST | `/api/properties/{id}/images` | HOST | Upload image (multipart `file`, JPEG/PNG/WEBP, max 5MB) |
 | DELETE | `/api/properties/{id}/images/{imageId}` | HOST | Delete image (DB row + Supabase object) |
 | PATCH | `/api/properties/{id}/images/{imageId}/cover` | HOST | Set cover image |
@@ -88,10 +86,6 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 | PATCH | `/api/bookings/{id}/cancel` | JWT | Guest cancels own booking |
 | GET | `/api/host/bookings` | HOST | Bookings on own properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | HOST | Confirm or reject a PENDING booking |
-| POST | `/api/bookings/{id}/review` | JWT | Review own COMPLETED booking (once) |
-| GET | `/api/reviews/my` | JWT | Reviews written by me |
-| GET | `/api/admin/stats` | ADMIN | Dashboard counts |
-| PATCH | `/api/admin/properties/{id}/approve` | ADMIN | Approve property (set ACTIVE) |
 
 ## Logging
 
