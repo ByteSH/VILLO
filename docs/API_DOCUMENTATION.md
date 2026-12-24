@@ -623,7 +623,7 @@ PENDING ─────────────────────► CONFI
 
 ---
 
-## 8.1 Query API
+## 9. Query API
 
 ### 21) POST `/api/queries` (any logged-in user)
 
@@ -648,7 +648,7 @@ Raises a query for the logged-in user. Phone is taken from the JWT; `queryType` 
 
 ---
 
-## 9. Test cases
+## 10. Test cases
 
 ```bash
 BASE=http://localhost:8080
@@ -764,9 +764,19 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA
 | `POST /api/auth/login` body `{bad json` | 400 `Malformed request body` |
 | unknown path without token | 401 |
 
+### TC-08 — Query API
+
+| # | Request | Expected |
+|---|---|---|
+| 1 | `POST /api/queries` no token | 401 `Authentication required` |
+| 2 | `POST /api/queries` with JWT, no body | 201 `queryType:"CONTACT_SUPPORT"`, `phone` = token phone |
+| 3 | `POST /api/queries` with `{"queryType":"CONTACT_SUPPORT"}` | 201 `queryType:"CONTACT_SUPPORT"` |
+| 4 | `POST /api/queries` with blank `queryType` | 201 defaults to `CONTACT_SUPPORT` |
+| 5 | `POST /api/queries` with `queryType` > 50 chars | 400 `Validation failed` `details.queryType` |
+
 ---
 
-## 10. Data model reference
+## 11. Data model reference
 
 ```
 users            (id, name, phone unique NOT NULL, role, created_at)
@@ -784,7 +794,7 @@ Enums: `Role{GUEST,HOST}`, `BookingStatus{PENDING,CONFIRMED,CANCELLED,COMPLETED}
 
 ---
 
-## 11. Environment variables
+## 12. Environment variables
 
 | Var | Purpose |
 |---|---|
