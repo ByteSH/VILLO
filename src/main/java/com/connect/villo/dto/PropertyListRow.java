@@ -12,5 +12,4 @@ public interface PropertyListRow {
     Integer getMaxGuests();
     Boolean getPool();
     Boolean getTurf();
-    String getHostName();
 }

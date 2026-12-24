@@ -14,7 +14,7 @@ import java.util.Optional;
 /** Property queries: public list projection, host list and lock-for-booking. */
 public interface PropertyRepository extends JpaRepository<Property, Long> {
 
-    /** Public catalogue list with host name; optional case-insensitive city filter. */
+    /** Public catalogue list; optional case-insensitive city filter. */
     @Query("""
         select p.id            as id,
                p.title         as title,
@@ -24,8 +24,7 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
                p.pricePerNight as pricePerNight,
                p.maxGuests     as maxGuests,
                p.pool          as pool,
-               p.turf          as turf,
-               p.host.name     as hostName
+               p.turf          as turf
         from Property p
         where (:city is null or lower(p.city) = lower(:city))
         order by p.createdAt desc

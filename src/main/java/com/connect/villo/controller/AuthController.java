@@ -26,7 +26,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    /** POST /api/auth/register { name, phone, role } -> 201, OTP sent (purpose REGISTER). */
+    /** POST /api/auth/register { name, phone } -> 201, OTP sent (purpose REGISTER); role is always GUEST. */
     @PostMapping("/register")
     public ResponseEntity<OtpSentResponse> register(@Valid @RequestBody AuthRegisterRequest req) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(req));

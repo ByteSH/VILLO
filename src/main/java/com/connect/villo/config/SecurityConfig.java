@@ -21,7 +21,7 @@ import java.io.IOException;
 
 /**
  * Stateless JWT security.
- * Public: health check, auth endpoints and GET property APIs.
+ * Public: auth endpoints and GET property APIs.
  * Everything else requires a valid Bearer token; role checks live on controllers via @PreAuthorize.
  */
 @Configuration
@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/me").authenticated()
-                        .requestMatchers("/public/**", "/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/properties/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

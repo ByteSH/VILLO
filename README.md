@@ -66,11 +66,9 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/public/health-check` | - | Liveness check |
 | GET | `/api/properties?city=` | - | Properties list (pool, turf, bookedDates for next 30 days) |
 | GET | `/api/properties/{id}` | - | Property detail (bookedDates for next 3 months) |
-| GET | `/api/properties/{id}/availability?checkIn=&checkOut=` | - | Date availability + price quote |
-| POST | `/api/auth/register` | - | Register GUEST/HOST (sends OTP) |
+| POST | `/api/auth/register` | - | Register GUEST (sends OTP) |
 | POST | `/api/auth/login` | - | Send LOGIN OTP |
 | POST | `/api/auth/login/verify` | - | Verify OTP -> JWT |
 | GET | `/api/auth/me` | JWT | Current user |
@@ -87,6 +85,8 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 | GET | `/api/host/bookings` | HOST | Bookings on own properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | HOST | Confirm or reject a PENDING booking |
 | POST | `/api/queries` | JWT | Save a support query (type defaults to `CONTACT_SUPPORT`) |
+
+> Host accounts cannot self-register. Create them manually in the `users` table (or via the future admin app) and log in with phone + OTP.
 
 ## Logging
 

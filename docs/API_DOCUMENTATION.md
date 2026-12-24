@@ -19,15 +19,16 @@ Roles: **GUEST** and **HOST** only.
 Phone + OTP based. Phone is the only identity; no username, email or password.
 
 ```
-POST /api/auth/register     { name, phone, role }   → sends OTP (REGISTER)
-POST /api/auth/login        { phone }               → sends OTP (LOGIN)
-POST /api/auth/login/verify { phone, otp }          → { accessToken, user }
-GET  /api/auth/me           Bearer token            → current user
+POST /api/auth/register     { name, phone }          → sends OTP (REGISTER); always GUEST
+POST /api/auth/login        { phone }                → sends OTP (LOGIN)
+POST /api/auth/login/verify { phone, otp }           → { accessToken, user }
+GET  /api/auth/me           Bearer token             → current user
 ```
 
 - **Dev mode:** OTP is returned in `devOtp` (when `OTP_EXPOSE=true`, default dev) and printed in logs.
 - **JWT claims:** `sub` = user id, `phone`, `role`. Default expiry **1440 min (24 h)**.
 - **Roles:** `GUEST`, `HOST`. Role checked with `@PreAuthorize("hasRole('...')")`.
+- **Host accounts:** `HOST` cannot self-register. Hosts are created manually in the DB (or from the future admin app) and log in with the same phone + OTP flow.
 
 ### Seeded test accounts (`data.sql`)
 
@@ -38,6 +39,8 @@ GET  /api/auth/me           Bearer token            → current user
 | `9876543212` | GUEST | Aarav Sharma |
 | `9876543213` | GUEST | Priya Nair |
 | `9876543214` | GUEST | Imran Qureshi |
+
+Seeded host accounts are for local dev/testing only; new self-registrations are always `GUEST`.
 
 ### OTP rules
 
@@ -101,73 +104,62 @@ Security-layer errors (before a controller is reached):
 
 ---
 
-## 3. Endpoints index (21)
+## 3. Endpoints index (19)
 
 ### Public
 
 | # | Method | Path |
 |---|---|---|
-| 1 | GET | `/public/health-check` |
-| 2 | GET | `/api/properties` |
-| 3 | GET | `/api/properties/{id}` |
-| 4 | GET | `/api/properties/{id}/availability` |
+| 1 | GET | `/api/properties` |
+| 2 | GET | `/api/properties/{id}` |
 
 ### Auth
 
 | # | Method | Path | Auth |
 |---|---|---|---|
-| 5 | POST | `/api/auth/register` | — |
-| 6 | POST | `/api/auth/login` | — |
-| 7 | POST | `/api/auth/login/verify` | — |
-| 8 | GET | `/api/auth/me` | JWT |
+| 3 | POST | `/api/auth/register` | — |
+| 4 | POST | `/api/auth/login` | — |
+| 5 | POST | `/api/auth/login/verify` | — |
+| 6 | GET | `/api/auth/me` | JWT |
 
 ### Host (HOST role)
 
 | # | Method | Path |
 |---|---|---|
-| 9 | POST | `/api/properties` |
-| 10 | PUT | `/api/properties/{id}` |
-| 11 | GET | `/api/host/properties` |
+| 7 | POST | `/api/properties` |
+| 8 | PUT | `/api/properties/{id}` |
+| 9 | GET | `/api/host/properties` |
 
 ### Images (HOST + ownership)
 
 | # | Method | Path |
 |---|---|---|
-| 12 | POST | `/api/properties/{id}/images` |
-| 13 | DELETE | `/api/properties/{id}/images/{imageId}` |
-| 14 | PATCH | `/api/properties/{id}/images/{imageId}/cover` |
+| 10 | POST | `/api/properties/{id}/images` |
+| 11 | DELETE | `/api/properties/{id}/images/{imageId}` |
+| 12 | PATCH | `/api/properties/{id}/images/{imageId}/cover` |
 
 ### Bookings
 
 | # | Method | Path | Auth |
 |---|---|---|---|
-| 15 | POST | `/api/bookings` | JWT |
-| 16 | GET | `/api/bookings/my` | JWT |
-| 17 | GET | `/api/bookings/{id}` | JWT |
-| 18 | PATCH | `/api/bookings/{id}/cancel` | JWT |
-| 19 | GET | `/api/host/bookings` | HOST |
-| 20 | PATCH | `/api/host/bookings/{id}/confirm` | HOST |
+| 13 | POST | `/api/bookings` | JWT |
+| 14 | GET | `/api/bookings/my` | JWT |
+| 15 | GET | `/api/bookings/{id}` | JWT |
+| 16 | PATCH | `/api/bookings/{id}/cancel` | JWT |
+| 17 | GET | `/api/host/bookings` | HOST |
+| 18 | PATCH | `/api/host/bookings/{id}/confirm` | HOST |
 
 ### Queries
 
 | # | Method | Path | Auth |
 |---|---|---|---|
-| 21 | POST | `/api/queries` | JWT |
+| 19 | POST | `/api/queries` | JWT |
 
 ---
 
 ## 4. Public APIs
 
-### 1) GET `/public/health-check`
-
-**200**
-```json
-{ "status": "OK", "app": "VILLO", "timestamp": "2026-12-16T19:45:58.703531600Z" }
-```
-
----
-
-### 2) GET `/api/properties`
+### 1) GET `/api/properties`
 
 Properties list. Optional `city` filter (case-insensitive).
 `bookedDates` = blocked nights from **today to next 30 days** (`PENDING`/`CONFIRMED` bookings only; check-out day is free).
@@ -189,7 +181,6 @@ Properties list. Optional `city` filter (case-insensitive).
     "maxGuests": 6,
     "pool": false,
     "turf": true,
-    "hostName": "Ramesh Patil",
     "coverImage": "https://picsum.photos/seed/villo-konkan-1/1200/800",
     "bookedDates": ["2026-12-26", "2026-12-27", "2026-12-28"]
   }
@@ -204,7 +195,7 @@ Properties list. Optional `city` filter (case-insensitive).
 
 ---
 
-### 3) GET `/api/properties/{id}`
+### 2) GET `/api/properties/{id}`
 
 Full detail. `bookedDates` = blocked nights from **today to next 3 months (90 days)**.
 
@@ -231,7 +222,6 @@ GET /api/properties/1
   "turf": true,
   "createdAt": "2026-12-16T09:27:16",
   "updatedAt": "2026-12-16T09:27:16",
-  "host": { "id": 4, "name": "Ramesh Patil", "joinedAt": "2026-12-16T18:09:19" },
   "images": [
     { "id": 1, "url": "https://picsum.photos/seed/villo-konkan-1/1200/800", "sortOrder": 0, "cover": true },
     { "id": 2, "url": "https://picsum.photos/seed/villo-konkan-2/1200/800", "sortOrder": 1, "cover": false }
@@ -244,55 +234,21 @@ GET /api/properties/1
 
 ---
 
-### 4) GET `/api/properties/{id}/availability`
-
-Date-overlap check + price quote. Half-open range `[checkIn, checkOut)`; only `PENDING`/`CONFIRMED` block dates.
-
-| Param | Required | Format |
-|---|---|---|
-| `checkIn` | yes | `yyyy-MM-dd` |
-| `checkOut` | yes | `yyyy-MM-dd` |
-
-**200**
-```json
-{
-  "available": true,
-  "checkIn": "2026-12-20",
-  "checkOut": "2026-12-22",
-  "nights": 2,
-  "pricePerNight": 1800.00,
-  "totalAmount": 3600.00
-}
-```
-
-**Errors**
-
-| Input | Status | Message |
-|---|---|---|
-| `checkIn` in past | 400 | `checkIn cannot be in the past` |
-| `checkOut <= checkIn` | 400 | `checkOut must be after checkIn` |
-| param missing | 400 | `Missing required parameter 'checkOut'` |
-| bad date format | 400 | `Invalid value for 'checkIn'` |
-| property missing | 404 | `Property not found: 999` |
-
----
-
 ## 5. Auth APIs
 
-### 5) POST `/api/auth/register`
+### 3) POST `/api/auth/register`
 
-Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
+Creates a `GUEST` account and sends a REGISTER OTP. `HOST` self-registration is disabled; hosts are created manually in the DB / from the admin app and log in with the same phone + OTP flow.
 
 **Request**
 ```json
-{ "name": "Test User", "phone": "9000000001", "role": "GUEST" }
+{ "name": "Test User", "phone": "9000000001" }
 ```
 
 | Field | Validation |
 |---|---|
 | `name` | not blank, ≤ 100 |
 | `phone` | `^[6-9]\d{9}$`, unique |
-| `role` | `GUEST` or `HOST` (required) |
 
 **201**
 ```json
@@ -309,7 +265,7 @@ Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
 
 ---
 
-### 6) POST `/api/auth/login`
+### 4) POST `/api/auth/login`
 
 **Request**
 ```json
@@ -325,7 +281,7 @@ Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
 
 ---
 
-### 7) POST `/api/auth/login/verify`
+### 5) POST `/api/auth/login/verify`
 
 **Request**
 ```json
@@ -357,7 +313,7 @@ Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
 
 ---
 
-### 8) GET `/api/auth/me`
+### 6) GET `/api/auth/me`
 
 **200**
 ```json
@@ -374,7 +330,7 @@ All require `Authorization: Bearer <HOST token>` → `401` no token, `403` non-H
 
 ### Common request body — `PropertyCreateRequest`
 
-Used by #9 (create) and #10 (update).
+Used by #7 (create) and #8 (update).
 
 ```json
 {
@@ -431,7 +387,7 @@ Used by #9 (create) and #10 (update).
 
 ---
 
-### 9) POST `/api/properties`
+### 7) POST `/api/properties`
 
 **Input:** `PropertyCreateRequest` → **201** `HostPropertyResponse`
 
@@ -439,7 +395,7 @@ Used by #9 (create) and #10 (update).
 
 ---
 
-### 10) PUT `/api/properties/{id}`
+### 8) PUT `/api/properties/{id}`
 
 **Input:** `PropertyCreateRequest` → **200** updated `HostPropertyResponse`
 
@@ -447,7 +403,7 @@ Used by #9 (create) and #10 (update).
 
 ---
 
-### 11) GET `/api/host/properties`
+### 9) GET `/api/host/properties`
 
 All properties of the logged-in host, newest first. **200:** `[ HostPropertyResponse, ... ]`
 
@@ -455,7 +411,7 @@ All properties of the logged-in host, newest first. **200:** `[ HostPropertyResp
 
 ## 7. Property image APIs (role HOST + ownership)
 
-### 12) POST `/api/properties/{id}/images`
+### 10) POST `/api/properties/{id}/images`
 
 `multipart/form-data`, field name **`file`**.
 
@@ -498,7 +454,7 @@ curl -X POST http://localhost:8080/api/properties/6/images \
 
 ---
 
-### 13) DELETE `/api/properties/{id}/images/{imageId}`
+### 11) DELETE `/api/properties/{id}/images/{imageId}`
 
 Deletes DB row + stored object; if it was the cover, the first remaining image becomes cover.
 
@@ -506,7 +462,7 @@ Deletes DB row + stored object; if it was the cover, the first remaining image b
 
 ---
 
-### 14) PATCH `/api/properties/{id}/images/{imageId}/cover`
+### 12) PATCH `/api/properties/{id}/images/{imageId}/cover`
 
 Makes this the single cover image.
 
@@ -526,7 +482,7 @@ Makes this the single cover image.
 
 ## 8. Booking APIs
 
-### 15) POST `/api/bookings` (any logged-in user)
+### 13) POST `/api/bookings` (any logged-in user)
 
 **Request**
 ```json
@@ -571,13 +527,13 @@ Makes this the single cover image.
 
 ---
 
-### 16) GET `/api/bookings/my`
+### 14) GET `/api/bookings/my`
 
-**200:** array of `BookingResponse` (same shape as #15).
+**200:** array of `BookingResponse` (same shape as #13).
 
 ---
 
-### 17) GET `/api/bookings/{id}`
+### 15) GET `/api/bookings/{id}`
 
 Visible only to the booking's guest or the property's host.
 
@@ -585,7 +541,7 @@ Visible only to the booking's guest or the property's host.
 
 ---
 
-### 18) PATCH `/api/bookings/{id}/cancel`
+### 16) PATCH `/api/bookings/{id}/cancel`
 
 Guest cancels own `PENDING`/`CONFIRMED` booking before check-in day.
 
@@ -595,13 +551,13 @@ Guest cancels own `PENDING`/`CONFIRMED` booking before check-in day.
 
 ---
 
-### 19) GET `/api/host/bookings` (HOST)
+### 17) GET `/api/host/bookings` (HOST)
 
 All bookings on properties owned by the logged-in host, newest first. **200:** `[ BookingResponse ]` · `403` non-HOST.
 
 ---
 
-### 20) PATCH `/api/host/bookings/{id}/confirm` (HOST)
+### 18) PATCH `/api/host/bookings/{id}/confirm` (HOST)
 
 **Request (confirm)** `{ "status": "CONFIRMED" }` · **Request (reject)** `{ "status": "CANCELLED" }`
 
@@ -625,7 +581,7 @@ PENDING ─────────────────────► CONFI
 
 ## 9. Query API
 
-### 21) POST `/api/queries` (any logged-in user)
+### 19) POST `/api/queries` (any logged-in user)
 
 Raises a query for the logged-in user. Phone is taken from the JWT; `queryType` defaults to `CONTACT_SUPPORT` if the body is omitted or blank.
 
@@ -673,17 +629,14 @@ Repeat for a HOST (`9876543210`) and another HOST (`9876543211`).
 
 | # | Request | Expected |
 |---|---|---|
-| 1 | `GET /public/health-check` | 200 `status:"OK"` |
-| 2 | `GET /api/properties` | 200 array with `pool`, `turf`, `coverImage`, `bookedDates[]` |
-| 3 | `GET /api/properties?city=guhagar` | 200 case-insensitive filter |
-| 4 | `GET /api/properties/1` | 200 `host`, `images[]`, `bookedDates[]` (next 3 months) |
-| 5 | `GET /api/properties/999999` | 404 `Property not found: 999999` |
-| 6 | `GET /api/properties/abc` | 400 `Invalid value for 'id'` |
-| 7 | `GET /api/properties/1/availability?checkIn=<today+5>&checkOut=<today+7>` | 200 `available:true`, `nights:2`, `totalAmount=price*2` |
-| 8 | availability with past `checkIn` | 400 `checkIn cannot be in the past` |
-| 9 | availability `checkOut < checkIn` | 400 `checkOut must be after checkIn` |
-| 10 | availability missing `checkOut` | 400 `Missing required parameter 'checkOut'` |
-| 11 | `GET /api/properties/1/reviews` | 404 (endpoint removed) |
+| 1 | `GET /api/properties` | 200 array with `pool`, `turf`, `coverImage`, `bookedDates[]` (no `hostName`) |
+| 2 | `GET /api/properties?city=guhagar` | 200 case-insensitive filter |
+| 3 | `GET /api/properties/1` | 200 `images[]`, `bookedDates[]` (next 3 months); no `host` object |
+| 4 | `GET /api/properties/999999` | 404 `Property not found: 999999` |
+| 5 | `GET /api/properties/abc` | 400 `Invalid value for 'id'` |
+| 6 | `GET /api/properties/1/availability` | 404 (endpoint removed) |
+| 7 | `GET /api/properties/1/reviews` | 404 (endpoint removed) |
+| 8 | `GET /public/health-check` | 401 (endpoint removed) |
 
 ### TC-03 — Auth edge cases
 
@@ -693,7 +646,7 @@ Repeat for a HOST (`9876543210`) and another HOST (`9876543211`).
 | 2 | `GET /api/auth/me` with token | 200 user JSON |
 | 3 | `POST /api/auth/register` duplicate phone | 409 `Phone already registered. Please login instead.` |
 | 4 | `POST /api/auth/register` `phone:"123"` | 400 `Validation failed` `details.phone:"must be a 10-digit Indian mobile number"` |
-| 5 | `POST /api/auth/register` `role:"ADMIN"` | 400 `Malformed request body` (ADMIN role removed) |
+| 5 | `POST /api/auth/register` `{name, phone, role:"HOST"}` | 201, account still created as `GUEST` (role field ignored) |
 | 6 | `POST /api/auth/login` unknown phone | 404 `No account found for this phone. Please register first.` |
 | 7 | OTP request inside 60s cooldown | 429 `Please wait 60 seconds before requesting another OTP` |
 | 8 | `login/verify` wrong OTP | 400 `Invalid OTP` |
@@ -759,7 +712,7 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA
 
 | Request | Expected |
 |---|---|
-| `POST /public/health-check` | 405 `Method 'POST' is not supported for this endpoint` |
+| `DELETE /api/auth/login` | 405 `Method 'DELETE' is not supported for this endpoint` |
 | `POST /api/auth/login` with `Content-Type: text/plain` | 415 `Content-Type is not supported` |
 | `POST /api/auth/login` body `{bad json` | 400 `Malformed request body` |
 | unknown path without token | 401 |

@@ -14,7 +14,6 @@ public record PropertyListResponse(
         Integer maxGuests,
         Boolean pool,
         Boolean turf,
-        String hostName,
         String coverImage,
         List<LocalDate> bookedDates
 ) {}

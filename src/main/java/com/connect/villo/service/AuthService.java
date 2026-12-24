@@ -3,6 +3,7 @@ package com.connect.villo.service;
 import com.connect.villo.dto.*;
 import com.connect.villo.entity.User;
 import com.connect.villo.enums.OtpPurpose;
+import com.connect.villo.enums.Role;
 import com.connect.villo.exception.ConflictException;
 import com.connect.villo.exception.ResourceNotFoundException;
 import com.connect.villo.repository.UserRepository;
@@ -21,7 +22,7 @@ public class AuthService {
     private final JwtService jwtService;
 
     /**
-     * Register a guest/host and send a REGISTER OTP.
+     * Register a guest account and send a REGISTER OTP. Hosts are created manually/admin.
      * If OTP sending fails (e.g. cooldown), the user insert is rolled back too.
      */
     @Transactional
@@ -33,7 +34,7 @@ public class AuthService {
         User user = User.builder()
                 .name(req.name().trim())
                 .phone(req.phone())
-                .role(req.role())
+                .role(Role.GUEST)
                 .build();
         userRepository.save(user);
 

@@ -1,15 +1,12 @@
 package com.connect.villo.controller;
 
-import com.connect.villo.dto.AvailabilityResponse;
 import com.connect.villo.dto.PropertyDetailResponse;
 import com.connect.villo.dto.PropertyListResponse;
 import com.connect.villo.service.PropertyService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -34,17 +31,5 @@ public class PropertyController {
     @GetMapping("/{id}")
     public ResponseEntity<PropertyDetailResponse> detail(@PathVariable Long id) {
         return ResponseEntity.ok(propertyService.detail(id));
-    }
-
-    /**
-     * GET /api/properties/{id}/availability?checkIn=yyyy-MM-dd&checkOut=yyyy-MM-dd
-     * Returns whether the dates are free and the total price for the stay.
-     */
-    @GetMapping("/{id}/availability")
-    public ResponseEntity<AvailabilityResponse> availability(
-            @PathVariable Long id,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut) {
-        return ResponseEntity.ok(propertyService.availability(id, checkIn, checkOut));
     }
 }

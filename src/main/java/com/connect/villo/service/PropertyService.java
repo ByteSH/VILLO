@@ -1,21 +1,17 @@
 package com.connect.villo.service;
 
-import com.connect.villo.dto.AvailabilityResponse;
 import com.connect.villo.dto.PropertyDetailResponse;
 import com.connect.villo.dto.PropertyImageDto;
 import com.connect.villo.dto.PropertyListResponse;
 import com.connect.villo.dto.PropertyListRow;
 import com.connect.villo.entity.Property;
-import com.connect.villo.exception.BadRequestException;
 import com.connect.villo.repository.BookingRepository;
 import com.connect.villo.repository.PropertyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,7 +19,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * Public (read-only) property APIs: list, detail and availability.
+ * Public (read-only) property APIs: list and detail.
  * Booked dates are exposed as a flat list of blocked nights.
  */
 @Service
@@ -71,7 +67,6 @@ public class PropertyService {
                         row.getMaxGuests(),
                         row.getPool(),
                         row.getTurf(),
-                        row.getHostName(),
                         covers.get(row.getId()),
                         bookedDates.getOrDefault(row.getId(), List.of())))
                 .toList();
@@ -80,7 +75,7 @@ public class PropertyService {
     // ---------------------------------------------------------------- detail
 
     /**
-     * Full detail of one property: host, images and booked dates for the next 3 months.
+     * Full detail of one property: images and booked dates for the next 3 months.
      */
     public PropertyDetailResponse detail(Long id) {
         Property property = propertyLookup.any(id);
@@ -104,48 +99,8 @@ public class PropertyService {
                 property.getTurf(),
                 property.getCreatedAt(),
                 property.getUpdatedAt(),
-                new PropertyDetailResponse.HostSummary(
-                        property.getHost().getId(),
-                        property.getHost().getName(),
-                        property.getHost().getCreatedAt()),
                 images,
                 booked.getOrDefault(id, List.of()));
-    }
-
-    // ---------------------------------------------------------- availability
-
-    /**
-     * Date-overlap check + price quote for a date range.
-     * Overlap is counted against PENDING and CONFIRMED bookings only
-     * (CANCELLED/COMPLETED do not block dates). Check-out day is free for
-     * the next check-in, so ranges are half-open [checkIn, checkOut).
-     */
-    public AvailabilityResponse availability(Long propertyId, LocalDate checkIn, LocalDate checkOut) {
-        // input guards: fail with 400 before touching the database
-        if (checkIn == null || checkOut == null) {
-            throw new BadRequestException("checkIn and checkOut are required (yyyy-MM-dd)");
-        }
-        if (!checkOut.isAfter(checkIn)) {
-            throw new BadRequestException("checkOut must be after checkIn");
-        }
-        if (checkIn.isBefore(LocalDate.now())) {
-            throw new BadRequestException("checkIn cannot be in the past");
-        }
-
-        Property property = propertyLookup.any(propertyId);
-
-        long overlaps = bookingRepository.countOverlapping(propertyId, checkIn, checkOut);
-        long nights = ChronoUnit.DAYS.between(checkIn, checkOut);
-        // price always comes from the database, never from the client
-        BigDecimal total = property.getPricePerNight().multiply(BigDecimal.valueOf(nights));
-
-        return new AvailabilityResponse(
-                overlaps == 0,
-                checkIn,
-                checkOut,
-                nights,
-                property.getPricePerNight(),
-                total);
     }
 
     // --------------------------------------------------------------- helpers

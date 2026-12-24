@@ -21,9 +21,6 @@ public record PropertyDetailResponse(
         Boolean turf,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        HostSummary host,
         List<PropertyImageDto> images,
         List<LocalDate> bookedDates
-) {
-    public record HostSummary(Long id, String name, LocalDateTime joinedAt) {}
-}
+) {}
