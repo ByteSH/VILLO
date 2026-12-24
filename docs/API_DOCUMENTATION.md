@@ -16,7 +16,7 @@ Roles: **GUEST** and **HOST** only.
 
 ## 1. Authentication
 
-Phone + OTP based. No passwords.
+Phone + OTP based. Phone is the only identity; no username, email or password.
 
 ```
 POST /api/auth/register     { name, phone, role }   → sends OTP (REGISTER)
@@ -333,7 +333,7 @@ Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
   "tokenType": "Bearer",
   "expiresInSeconds": 86400,
   "user": {
-    "id": 124, "name": "Test User", "email": null,
+    "id": 124, "name": "Test User",
     "phone": "9000000001", "role": "GUEST", "createdAt": "2026-12-16T20:13:26.784771"
   }
 }
@@ -355,7 +355,7 @@ Creates a `GUEST` or `HOST` account and sends a REGISTER OTP.
 
 **200**
 ```json
-{ "id": 6, "name": "Aarav Sharma", "email": "guest1@villo.test", "phone": "9876543212", "role": "GUEST", "createdAt": "2026-12-16T18:09:19" }
+{ "id": 6, "name": "Aarav Sharma", "phone": "9876543212", "role": "GUEST", "createdAt": "2026-12-16T18:09:19" }
 ```
 
 **Errors:** `401` without / invalid token.
@@ -738,7 +738,7 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA
 ## 10. Data model reference
 
 ```
-users            (id, name, email NULL unique, password_hash NULL, phone unique NOT NULL, role, created_at)
+users            (id, name, phone unique NOT NULL, role, created_at)
 properties       (id, host_id FK, title, description, city, district, state, address,
                   price_per_night DECIMAL(10,2), max_guests, bedrooms, bathrooms,
                   pool, turf, created_at, updated_at)

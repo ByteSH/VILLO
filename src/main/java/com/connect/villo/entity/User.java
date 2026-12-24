@@ -21,14 +21,6 @@ public class User {
     @Column(nullable = false, length = 100)
     private String name;
 
-    /** Optional — authentication is phone + OTP, not email/password. */
-    @Column(unique = true, length = 150)
-    private String email;
-
-    /** Unused with OTP auth; kept for future password login. */
-    @Column
-    private String passwordHash;
-
     /** Login identity: 10-digit Indian mobile, unique + mandatory. */
     @Column(nullable = false, unique = true, length = 15)
     private String phone;

@@ -156,7 +156,7 @@ public class GlobalExceptionHandler {
     // ------------------------------------------------------------ database / unexpected
 
     /**
-     * DB constraint broken (unique email duplicate, FK violation, NOT NULL) -> 409.
+     * DB constraint broken (duplicate unique value, FK violation, NOT NULL) -> 409.
      * Never expose the SQL message; log it and return a generic message.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)

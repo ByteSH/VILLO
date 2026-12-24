@@ -67,6 +67,6 @@ public class AuthService {
     }
 
     private UserResponse toResponse(User u) {
-        return new UserResponse(u.getId(), u.getName(), u.getEmail(), u.getPhone(), u.getRole(), u.getCreatedAt());
+        return new UserResponse(u.getId(), u.getName(), u.getPhone(), u.getRole(), u.getCreatedAt());
     }
 }
