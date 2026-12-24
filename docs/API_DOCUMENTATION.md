@@ -101,7 +101,7 @@ Security-layer errors (before a controller is reached):
 
 ---
 
-## 3. Endpoints index (20)
+## 3. Endpoints index (21)
 
 ### Public
 
@@ -147,6 +147,12 @@ Security-layer errors (before a controller is reached):
 | 18 | PATCH | `/api/bookings/{id}/cancel` | JWT |
 | 19 | GET | `/api/host/bookings` | HOST |
 | 20 | PATCH | `/api/host/bookings/{id}/confirm` | HOST |
+
+### Queries
+
+| # | Method | Path | Auth |
+|---|---|---|---|
+| 21 | POST | `/api/queries` | JWT |
 
 ---
 
@@ -617,6 +623,31 @@ PENDING ─────────────────────► CONFI
 
 ---
 
+## 8.1 Query API
+
+### 21) POST `/api/queries` (any logged-in user)
+
+Raises a query for the logged-in user. Phone is taken from the JWT; `queryType` defaults to `CONTACT_SUPPORT` if the body is omitted or blank.
+
+**Request (optional)**
+```json
+{ "queryType": "CONTACT_SUPPORT" }
+```
+
+**201**
+```json
+{
+  "id": 1,
+  "phone": "9876543212",
+  "queryType": "CONTACT_SUPPORT",
+  "createdAt": "2026-12-24T12:00:00"
+}
+```
+
+**Errors:** `401` without / invalid token; `400` if `queryType` longer than 50 characters.
+
+---
+
 ## 9. Test cases
 
 ```bash
@@ -746,6 +777,7 @@ property_images  (id, property_id FK, image_key, sort_order, is_cover)
 bookings         (id, property_id FK, guest_id FK, check_in, check_out, guests,
                   total_amount DECIMAL(10,2), status, created_at)
 otp_codes        (id, phone, code_hash, purpose, attempts, expires_at, used_at, created_at)
+user_queries     (id, phone, query_type, created_at)
 ```
 
 Enums: `Role{GUEST,HOST}`, `BookingStatus{PENDING,CONFIRMED,CANCELLED,COMPLETED}`, `OtpPurpose{LOGIN,REGISTER}`.

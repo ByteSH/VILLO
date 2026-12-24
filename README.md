@@ -86,6 +86,7 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 | PATCH | `/api/bookings/{id}/cancel` | JWT | Guest cancels own booking |
 | GET | `/api/host/bookings` | HOST | Bookings on own properties |
 | PATCH | `/api/host/bookings/{id}/confirm` | HOST | Confirm or reject a PENDING booking |
+| POST | `/api/queries` | JWT | Save a support query (type defaults to `CONTACT_SUPPORT`) |
 
 ## Logging
 
