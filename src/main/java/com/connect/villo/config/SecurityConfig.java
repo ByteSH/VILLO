@@ -22,7 +22,8 @@ import java.io.IOException;
 /**
  * Stateless JWT security.
  * Public: auth endpoints and GET property APIs.
- * Everything else requires a valid Bearer token; role checks live on controllers via @PreAuthorize.
+ * /api/host/** requires HOST role; everything else requires a valid Bearer token.
+ * Role checks also live on controllers via @PreAuthorize.
  */
 @Configuration
 @EnableWebSecurity
@@ -46,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/properties/**").permitAll()
+                        .requestMatchers("/api/host/**").hasRole("HOST")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) ->
