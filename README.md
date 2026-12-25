@@ -75,6 +75,8 @@ Full reference with request/response examples and test cases: [`docs/API_DOCUMEN
 | POST | `/api/properties` | HOST | Create property |
 | PUT | `/api/properties/{id}` | HOST | Update own property |
 | GET | `/api/host/properties` | HOST | Own properties |
+| GET | `/api/host/properties-all` | HOST | All properties with host details |
+| GET | `/api/host/properties-all/{id}` | HOST | Any property detail with host details, images, bookedDates |
 | POST | `/api/properties/{id}/images` | HOST | Upload image (multipart `file`, JPEG/PNG/WEBP, max 5MB) |
 | DELETE | `/api/properties/{id}/images/{imageId}` | HOST | Delete image (DB row + Supabase object) |
 | PATCH | `/api/properties/{id}/images/{imageId}/cover` | HOST | Set cover image |

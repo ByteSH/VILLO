@@ -1,5 +1,8 @@
 package com.connect.villo.service;
 
+import com.connect.villo.dto.HostDetailsResponse;
+import com.connect.villo.dto.HostPropertyBrowseDetailResponse;
+import com.connect.villo.dto.HostPropertyOverviewResponse;
 import com.connect.villo.dto.HostPropertyResponse;
 import com.connect.villo.dto.PropertyCreateRequest;
 import com.connect.villo.entity.Property;
@@ -23,10 +26,13 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class HostPropertyService {
 
+    private static final int DETAIL_BOOKED_WINDOW_DAYS = 90;
+
     private final PropertyRepository propertyRepository;
     private final UserRepository userRepository;
     private final PropertyLookup propertyLookup;
     private final PropertyMapper propertyMapper;
+    private final PropertyService propertyService;
 
     /** Create a property for the logged-in host. */
     @Transactional
@@ -65,7 +71,70 @@ public class HostPropertyService {
                 .toList();
     }
 
+    // ----------------------------------------------------------- host browse
+
+    /** All properties (not only own) with their host details, newest first. */
+    public List<HostPropertyOverviewResponse> listAllForHost() {
+        List<Property> properties = propertyRepository.findAllWithHostOrderByCreatedAtDesc();
+        if (properties.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> ids = properties.stream().map(Property::getId).toList();
+        Map<Long, String> covers = propertyMapper.coverUrls(ids);
+
+        return properties.stream()
+                .map(p -> new HostPropertyOverviewResponse(
+                        p.getId(),
+                        p.getTitle(),
+                        p.getCity(),
+                        p.getDistrict(),
+                        p.getState(),
+                        p.getAddress(),
+                        p.getPricePerNight(),
+                        p.getMaxGuests(),
+                        p.getBedrooms(),
+                        p.getBathrooms(),
+                        p.getPool(),
+                        p.getTurf(),
+                        covers.get(p.getId()),
+                        p.getCreatedAt(),
+                        p.getUpdatedAt(),
+                        toHostDetails(p.getHost())))
+                .toList();
+    }
+
+    /** One property (any) with full detail, host details, images and booked dates. */
+    public HostPropertyBrowseDetailResponse detailForHost(Long id) {
+        Property property = propertyRepository.findByIdWithHost(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Property not found: " + id));
+
+        return new HostPropertyBrowseDetailResponse(
+                property.getId(),
+                property.getTitle(),
+                property.getDescription(),
+                property.getAddress(),
+                property.getCity(),
+                property.getDistrict(),
+                property.getState(),
+                property.getPricePerNight(),
+                property.getMaxGuests(),
+                property.getBedrooms(),
+                property.getBathrooms(),
+                property.getPool(),
+                property.getTurf(),
+                toHostDetails(property.getHost()),
+                propertyMapper.images(id),
+                propertyService.bookedDatesFor(id, DETAIL_BOOKED_WINDOW_DAYS),
+                property.getCreatedAt(),
+                property.getUpdatedAt());
+    }
+
     // --------------------------------------------------------------- helpers
+
+    private HostDetailsResponse toHostDetails(User host) {
+        return new HostDetailsResponse(host.getId(), host.getName(), host.getPhone(), host.getCreatedAt());
+    }
 
     /** Copies the editable request fields onto the entity (used by both create and update). */
     private void applyRequest(Property property, PropertyCreateRequest req) {

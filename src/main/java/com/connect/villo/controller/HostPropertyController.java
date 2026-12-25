@@ -1,5 +1,7 @@
 package com.connect.villo.controller;
 
+import com.connect.villo.dto.HostPropertyBrowseDetailResponse;
+import com.connect.villo.dto.HostPropertyOverviewResponse;
 import com.connect.villo.dto.HostPropertyResponse;
 import com.connect.villo.dto.PropertyCreateRequest;
 import com.connect.villo.security.AuthUser;
@@ -46,5 +48,17 @@ public class HostPropertyController {
     @GetMapping("/host/properties")
     public ResponseEntity<List<HostPropertyResponse>> myProperties(@AuthenticationPrincipal AuthUser user) {
         return ResponseEntity.ok(hostPropertyService.list(user.id()));
+    }
+
+    /** GET /api/host/properties-all — all properties with host details, newest first. */
+    @GetMapping("/host/properties-all")
+    public ResponseEntity<List<HostPropertyOverviewResponse>> allProperties() {
+        return ResponseEntity.ok(hostPropertyService.listAllForHost());
+    }
+
+    /** GET /api/host/properties-all/{id} — one property with host details, images and booked dates. */
+    @GetMapping("/host/properties-all/{id}")
+    public ResponseEntity<HostPropertyBrowseDetailResponse> propertyDetail(@PathVariable Long id) {
+        return ResponseEntity.ok(hostPropertyService.detailForHost(id));
     }
 }

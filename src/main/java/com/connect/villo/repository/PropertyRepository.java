@@ -34,6 +34,14 @@ public interface PropertyRepository extends JpaRepository<Property, Long> {
     /** Host dashboard: every property of a host, newest first. */
     List<Property> findByHost_IdOrderByCreatedAtDesc(Long hostId);
 
+    /** Host browse: all properties with host preloaded, newest first. */
+    @Query("select p from Property p join fetch p.host order by p.createdAt desc")
+    List<Property> findAllWithHostOrderByCreatedAtDesc();
+
+    /** Host browse: one property with host preloaded. */
+    @Query("select p from Property p join fetch p.host where p.id = :id")
+    Optional<Property> findByIdWithHost(@Param("id") Long id);
+
     /**
      * SELECT ... FOR UPDATE on the property row.
      * Serialises concurrent booking attempts on the same property so that the

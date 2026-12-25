@@ -104,7 +104,7 @@ Security-layer errors (before a controller is reached):
 
 ---
 
-## 3. Endpoints index (19)
+## 3. Endpoints index (21)
 
 ### Public
 
@@ -130,30 +130,37 @@ Security-layer errors (before a controller is reached):
 | 8 | PUT | `/api/properties/{id}` |
 | 9 | GET | `/api/host/properties` |
 
+### Host browse (HOST role)
+
+| # | Method | Path |
+|---|---|---|
+| 10 | GET | `/api/host/properties-all` |
+| 11 | GET | `/api/host/properties-all/{id}` |
+
 ### Images (HOST + ownership)
 
 | # | Method | Path |
 |---|---|---|
-| 10 | POST | `/api/properties/{id}/images` |
-| 11 | DELETE | `/api/properties/{id}/images/{imageId}` |
-| 12 | PATCH | `/api/properties/{id}/images/{imageId}/cover` |
+| 12 | POST | `/api/properties/{id}/images` |
+| 13 | DELETE | `/api/properties/{id}/images/{imageId}` |
+| 14 | PATCH | `/api/properties/{id}/images/{imageId}/cover` |
 
 ### Bookings
 
 | # | Method | Path | Auth |
 |---|---|---|---|
-| 13 | POST | `/api/bookings` | JWT |
-| 14 | GET | `/api/bookings/my` | JWT |
-| 15 | GET | `/api/bookings/{id}` | JWT |
-| 16 | PATCH | `/api/bookings/{id}/cancel` | JWT |
-| 17 | GET | `/api/host/bookings` | HOST |
-| 18 | PATCH | `/api/host/bookings/{id}/confirm` | HOST |
+| 15 | POST | `/api/bookings` | JWT |
+| 16 | GET | `/api/bookings/my` | JWT |
+| 17 | GET | `/api/bookings/{id}` | JWT |
+| 18 | PATCH | `/api/bookings/{id}/cancel` | JWT |
+| 19 | GET | `/api/host/bookings` | HOST |
+| 20 | PATCH | `/api/host/bookings/{id}/confirm` | HOST |
 
 ### Queries
 
 | # | Method | Path | Auth |
 |---|---|---|---|
-| 19 | POST | `/api/queries` | JWT |
+| 21 | POST | `/api/queries` | JWT |
 
 ---
 
@@ -409,9 +416,86 @@ All properties of the logged-in host, newest first. **200:** `[ HostPropertyResp
 
 ---
 
+### 10) GET `/api/host/properties-all` (HOST)
+
+Host-only browse list: **all** properties (not only own), newest first, with the property's host details. No request params/body.
+
+**200**
+```json
+[
+  {
+    "id": 1,
+    "title": "Konkan Village House",
+    "city": "Guhagar",
+    "district": "Ratnagiri",
+    "state": "Maharashtra",
+    "address": "Near Guhagar Beach, Tal. Guhagar",
+    "pricePerNight": 1800.00,
+    "maxGuests": 6,
+    "bedrooms": 2,
+    "bathrooms": 2,
+    "pool": false,
+    "turf": true,
+    "coverImage": "https://picsum.photos/seed/villo-konkan-1/1200/800",
+    "createdAt": "2026-12-16T09:27:16",
+    "updatedAt": "2026-12-16T09:27:16",
+    "host": {
+      "id": 4,
+      "name": "Ramesh Patil",
+      "phone": "9876543210",
+      "joinedAt": "2026-12-16T12:39:19"
+    }
+  }
+]
+```
+
+**Errors:** `401` no/invalid token; `403` GUEST. Returns `[]` when there are no properties.
+
+---
+
+### 11) GET `/api/host/properties-all/{id}` (HOST)
+
+Host-only full detail of any property by id, including host details, images and booked dates (next 90 days).
+
+**200**
+```json
+{
+  "id": 1,
+  "title": "Konkan Village House",
+  "description": "Sea-facing traditional village house with an open courtyard and home-cooked Konkani meals.",
+  "address": "Near Guhagar Beach, Tal. Guhagar",
+  "city": "Guhagar",
+  "district": "Ratnagiri",
+  "state": "Maharashtra",
+  "pricePerNight": 1800.00,
+  "maxGuests": 6,
+  "bedrooms": 2,
+  "bathrooms": 2,
+  "pool": false,
+  "turf": true,
+  "host": {
+    "id": 4,
+    "name": "Ramesh Patil",
+    "phone": "9876543210",
+    "joinedAt": "2026-12-16T12:39:19"
+  },
+  "images": [
+    { "id": 1, "url": "https://picsum.photos/seed/villo-konkan-1/1200/800", "sortOrder": 0, "cover": true },
+    { "id": 2, "url": "https://picsum.photos/seed/villo-konkan-2/1200/800", "sortOrder": 1, "cover": false }
+  ],
+  "bookedDates": ["2026-12-26", "2026-12-27", "2026-12-28"],
+  "createdAt": "2026-12-16T09:27:16",
+  "updatedAt": "2026-12-16T09:27:16"
+}
+```
+
+**Errors:** `401` no/invalid token; `403` GUEST; `404 Property not found: 999999`; `400 Invalid value for 'id'`.
+
+---
+
 ## 7. Property image APIs (role HOST + ownership)
 
-### 10) POST `/api/properties/{id}/images`
+### 12) POST `/api/properties/{id}/images`
 
 `multipart/form-data`, field name **`file`**.
 
@@ -454,7 +538,7 @@ curl -X POST http://localhost:8080/api/properties/6/images \
 
 ---
 
-### 11) DELETE `/api/properties/{id}/images/{imageId}`
+### 13) DELETE `/api/properties/{id}/images/{imageId}`
 
 Deletes DB row + stored object; if it was the cover, the first remaining image becomes cover.
 
@@ -462,7 +546,7 @@ Deletes DB row + stored object; if it was the cover, the first remaining image b
 
 ---
 
-### 12) PATCH `/api/properties/{id}/images/{imageId}/cover`
+### 14) PATCH `/api/properties/{id}/images/{imageId}/cover`
 
 Makes this the single cover image.
 
@@ -482,7 +566,7 @@ Makes this the single cover image.
 
 ## 8. Booking APIs
 
-### 13) POST `/api/bookings` (any logged-in user)
+### 15) POST `/api/bookings` (any logged-in user)
 
 **Request**
 ```json
@@ -527,13 +611,13 @@ Makes this the single cover image.
 
 ---
 
-### 14) GET `/api/bookings/my`
+### 16) GET `/api/bookings/my`
 
-**200:** array of `BookingResponse` (same shape as #13).
+**200:** array of `BookingResponse` (same shape as #15).
 
 ---
 
-### 15) GET `/api/bookings/{id}`
+### 17) GET `/api/bookings/{id}`
 
 Visible only to the booking's guest or the property's host.
 
@@ -541,7 +625,7 @@ Visible only to the booking's guest or the property's host.
 
 ---
 
-### 16) PATCH `/api/bookings/{id}/cancel`
+### 18) PATCH `/api/bookings/{id}/cancel`
 
 Guest cancels own `PENDING`/`CONFIRMED` booking before check-in day.
 
@@ -551,13 +635,13 @@ Guest cancels own `PENDING`/`CONFIRMED` booking before check-in day.
 
 ---
 
-### 17) GET `/api/host/bookings` (HOST)
+### 19) GET `/api/host/bookings` (HOST)
 
 All bookings on properties owned by the logged-in host, newest first. **200:** `[ BookingResponse ]` · `403` non-HOST.
 
 ---
 
-### 18) PATCH `/api/host/bookings/{id}/confirm` (HOST)
+### 20) PATCH `/api/host/bookings/{id}/confirm` (HOST)
 
 **Request (confirm)** `{ "status": "CONFIRMED" }` · **Request (reject)** `{ "status": "CANCELLED" }`
 
@@ -581,7 +665,7 @@ PENDING ─────────────────────► CONFI
 
 ## 9. Query API
 
-### 19) POST `/api/queries` (any logged-in user)
+### 21) POST `/api/queries` (any logged-in user)
 
 Raises a query for the logged-in user. Phone is taken from the JWT; `queryType` defaults to `CONTACT_SUPPORT` if the body is omitted or blank.
 
@@ -726,6 +810,17 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA
 | 3 | `POST /api/queries` with `{"queryType":"CONTACT_SUPPORT"}` | 201 `queryType:"CONTACT_SUPPORT"` |
 | 4 | `POST /api/queries` with blank `queryType` | 201 defaults to `CONTACT_SUPPORT` |
 | 5 | `POST /api/queries` with `queryType` > 50 chars | 400 `Validation failed` `details.queryType` |
+
+### TC-09 — Host browse APIs
+
+| # | Request | Expected |
+|---|---|---|
+| 1 | `GET /api/host/properties-all` no token | 401 |
+| 2 | `GET /api/host/properties-all` GUEST token | 403 |
+| 3 | `GET /api/host/properties-all` HOST token | 200 array of all properties; each has `host{id,name,phone,joinedAt}` and `coverImage` |
+| 4 | `GET /api/host/properties-all/1` HOST token | 200 full detail with `host`, `images[]`, `bookedDates[]` (next 90 days) |
+| 5 | `GET /api/host/properties-all/1` GUEST token | 403 |
+| 6 | `GET /api/host/properties-all/999999` HOST token | 404 `Property not found: 999999` |
 
 ---
 

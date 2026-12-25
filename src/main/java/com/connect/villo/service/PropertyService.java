@@ -105,6 +105,11 @@ public class PropertyService {
 
     // --------------------------------------------------------------- helpers
 
+    /** Blocked nights for one property inside [today, today + days). */
+    List<LocalDate> bookedDatesFor(Long propertyId, int days) {
+        return bookedDates(List.of(propertyId), days).getOrDefault(propertyId, List.of());
+    }
+
     /**
      * Booked (blocked) nights per property inside [today, today + days).
      * A range is expanded into individual dates; check-out day is not blocked
