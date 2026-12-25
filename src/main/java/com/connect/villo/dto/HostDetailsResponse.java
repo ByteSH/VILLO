@@ -6,6 +6,5 @@ import java.time.LocalDateTime;
 public record HostDetailsResponse(
         Long id,
         String name,
-        String phone,
         LocalDateTime joinedAt
 ) {}

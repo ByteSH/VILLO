@@ -133,7 +133,7 @@ public class HostPropertyService {
     // --------------------------------------------------------------- helpers
 
     private HostDetailsResponse toHostDetails(User host) {
-        return new HostDetailsResponse(host.getId(), host.getName(), host.getPhone(), host.getCreatedAt());
+        return new HostDetailsResponse(host.getId(), host.getName(), host.getCreatedAt());
     }
 
     /** Copies the editable request fields onto the entity (used by both create and update). */

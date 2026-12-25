@@ -442,7 +442,6 @@ Host-only browse list: **all** properties (not only own), newest first, with the
     "host": {
       "id": 4,
       "name": "Ramesh Patil",
-      "phone": "9876543210",
       "joinedAt": "2026-12-16T12:39:19"
     }
   }
@@ -476,7 +475,6 @@ Host-only full detail of any property by id, including host details, images and 
   "host": {
     "id": 4,
     "name": "Ramesh Patil",
-    "phone": "9876543210",
     "joinedAt": "2026-12-16T12:39:19"
   },
   "images": [
@@ -817,7 +815,7 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA
 |---|---|---|
 | 1 | `GET /api/host/properties-all` no token | 401 |
 | 2 | `GET /api/host/properties-all` GUEST token | 403 |
-| 3 | `GET /api/host/properties-all` HOST token | 200 array of all properties; each has `host{id,name,phone,joinedAt}` and `coverImage` |
+| 3 | `GET /api/host/properties-all` HOST token | 200 array of all properties; each has `host{id,name,joinedAt}` and `coverImage` |
 | 4 | `GET /api/host/properties-all/1` HOST token | 200 full detail with `host`, `images[]`, `bookedDates[]` (next 90 days) |
 | 5 | `GET /api/host/properties-all/1` GUEST token | 403 |
 | 6 | `GET /api/host/properties-all/999999` HOST token | 404 `Property not found: 999999` |
